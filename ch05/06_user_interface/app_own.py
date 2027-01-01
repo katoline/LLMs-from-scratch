@@ -10,7 +10,7 @@ import tiktoken
 import torch
 import chainlit
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順は次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch04 import GPTModel
 from llms_from_scratch.ch05 import (
@@ -25,18 +25,18 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def get_model_and_tokenizer():
     """
-    Code to load a GPT-2 model with pretrained weights generated in chapter 5.
-    This requires that you run the code in chapter 5 first, which generates the necessary model.pth file.
+    第 5 章で生成した事前学習済みの重みを使って GPT-2 モデルを読み込むコード。
+    必要な model.pth ファイルを生成するため、先に第 5 章のコードを実行しておく必要がある。
     """
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,    # Vocabulary size
-        "context_length": 256,  # Shortened context length (orig: 1024)
-        "emb_dim": 768,         # Embedding dimension
-        "n_heads": 12,          # Number of attention heads
-        "n_layers": 12,         # Number of layers
-        "drop_rate": 0.1,       # Dropout rate
-        "qkv_bias": False       # Query-key-value bias
+        "vocab_size": 50257,    # 語彙サイズ
+        "context_length": 256,  # 短縮したコンテキスト長（元は 1024）
+        "emb_dim": 768,         # 埋め込みの次元
+        "n_heads": 12,          # アテンションヘッドの数
+        "n_layers": 12,         # 層の数
+        "drop_rate": 0.1,       # ドロップアウト率
+        "qkv_bias": False       # クエリ・キー・バリューのバイアス
     }
 
     tokenizer = tiktoken.get_encoding("gpt2")
@@ -55,18 +55,18 @@ def get_model_and_tokenizer():
     return tokenizer, model, GPT_CONFIG_124M
 
 
-# Obtain the necessary tokenizer and model files for the chainlit function below
+# 下の chainlit 関数で必要なトークナイザーとモデルファイルを取得する
 tokenizer, model, model_config = get_model_and_tokenizer()
 
 
 @chainlit.on_message
 async def main(message: chainlit.Message):
     """
-    The main Chainlit function.
+    Chainlit のメイン関数。
     """
-    token_ids = generate(  # function uses `with torch.no_grad()` internally already
+    token_ids = generate(  # この関数は内部で既に `with torch.no_grad()` を使っている
         model=model,
-        idx=text_to_token_ids(message.content, tokenizer).to(device),  # The user text is provided via as `message.content`
+        idx=text_to_token_ids(message.content, tokenizer).to(device),  # ユーザーのテキストは `message.content` として渡される
         max_new_tokens=50,
         context_size=model_config["context_length"],
         top_k=1,
@@ -76,5 +76,5 @@ async def main(message: chainlit.Message):
     text = token_ids_to_text(token_ids, tokenizer)
 
     await chainlit.Message(
-        content=f"{text}",  # This returns the model response to the interface
+        content=f"{text}",  # モデルの応答をインターフェースに返す
     ).send()

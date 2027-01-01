@@ -4,7 +4,7 @@
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
 """
-Script that processes the Project Gutenberg files into fewer larger files.
+Project Gutenberg のファイルを処理し、より少ない数の大きなファイルにまとめるスクリプト。
 """
 
 import argparse
@@ -32,7 +32,7 @@ def combine_files(file_paths, target_dir, max_size_mb=500, separator="<|endoftex
             with open(file_path, "r", encoding="utf-8") as file:
                 content = file.read()
         except UnicodeDecodeError:
-            # Attempt to read the file with a fallback encoding
+            # 代替エンコーディングでファイルの読み込みを試みる
             tqdm.write(f"Warning: UnicodeDecodeError encountered. Trying fallback encoding for {file_path}")
             with open(file_path, "r", encoding=fallback_encoding) as file:
                 content = file.read()
@@ -42,7 +42,7 @@ def combine_files(file_paths, target_dir, max_size_mb=500, separator="<|endoftex
             continue
         content = strip_headers(content)
 
-        # Regular expression to replace multiple blank lines with a single blank line
+        # 複数の空行を 1 つの空行に置き換える正規表現
         content = re.sub(r"\n\s*\n", "\n\n", content)
         estimated_size = len(content.encode("utf-8"))
 

@@ -25,7 +25,7 @@ def import_notebook_defs():
 @pytest.fixture
 def dummy_input():
     torch.manual_seed(123)
-    return torch.randint(0, 100, (1, 8))  # batch size 1, seq length 8
+    return torch.randint(0, 100, (1, 8))  # バッチサイズ 1、系列長 8
 
 
 @pytest.fixture
@@ -38,13 +38,13 @@ def dummy_cfg_base():
         "n_layers": 2,
         "hidden_dim": 64,
         "head_dim": 8,
-        "n_kv_heads": 1,  # 4 query heads, 1 KV groups -> group_size = 4
+        "n_kv_heads": 1,  # クエリヘッド 4 個、KV グループ 1 個 -> group_size = 4
         "attention_bias": False,
         "attention_dropout": 0.0,
         "sliding_window": 4,
         "layer_types": ["full_attention"] * 2,
 
-        # RoPE config
+        # RoPE の設定
         "rope_base": 10_000.0,
         "rope_attention_factor": 1.0,
         "rope_type": "default",
@@ -68,7 +68,7 @@ def test_dummy_olmo3_forward(dummy_cfg_base, dummy_input, import_notebook_defs):
 def test_olmo3_base_equivalence_with_transformers(import_notebook_defs):
     from transformers import Olmo3Config, Olmo3ForCausalLM
 
-    # Tiny config so the test is fast
+    # テストを高速にするための小さな設定
     cfg = {
         "vocab_size": 257,
         "context_length": 8,
@@ -84,10 +84,10 @@ def test_olmo3_base_equivalence_with_transformers(import_notebook_defs):
         "dtype": torch.float32,
         "query_pre_attn_scalar": 256,
 
-        # required by TransformerBlock
+        # TransformerBlock で必要
         "attention_bias": False,
 
-        # required by RMSNorm and RoPE setup in Olmo3Model
+        # Olmo3Model の RMSNorm と RoPE の設定で必要
         "rms_norm_eps": 1e-6,
         "rope_base": 1_000_000.0,
         "rope_attention_factor": 1.0,
@@ -95,7 +95,7 @@ def test_olmo3_base_equivalence_with_transformers(import_notebook_defs):
         "rope_factor": 1.0,
         "rope_orig_max": 8,
 
-        # extra HF-only stuff
+        # Hugging Face 版のみで使う追加項目
         "rope_local_base": 10_000.0,
     }
 
@@ -147,7 +147,7 @@ def test_olmo3_base_equivalence_with_transformers(import_notebook_defs):
 def test_olmo3_yarn_sliding_equivalence_with_transformers(import_notebook_defs):
     from transformers import Olmo3Config, Olmo3ForCausalLM
 
-    # Mix of sliding and full attention layers with YaRN, as in the Olmo 3 configs
+    # Olmo 3 の設定と同様に、YaRN を使ったスライディングアテンション層とフルアテンション層を混在させる
     cfg = {
         "vocab_size": 257,
         "context_length": 16,

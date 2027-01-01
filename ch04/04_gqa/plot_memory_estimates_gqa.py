@@ -3,11 +3,11 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# Plot KV-cache vs context length for different n_kv_groups
+# n_kv_groups ごとに、コンテキスト長に対する KV キャッシュのサイズをプロットする
 
 import matplotlib.pyplot as plt
 
-# Import from ./memory_estimator.py
+# ./memory_estimator.py からインポートする
 from memory_estimator_gqa import calc_kv_bytes_total, DTYPE_BYTES
 
 
@@ -28,7 +28,7 @@ def plot_abs_kv_vs_context_multi_groups():
     dtype = "bf16"
     bytes_per_elem = DTYPE_BYTES[dtype]
 
-    # x-axis (log scale)
+    # x 軸（対数スケール）
     context_lengths = [
         256, 512, 1024, 2048, 4096, 8192,
         16384, 32768, 65536, 131072
@@ -38,7 +38,7 @@ def plot_abs_kv_vs_context_multi_groups():
     for L in context_lengths:
         total_mha = calc_kv_bytes_total(
             batch_size, L, emb_dim, n_heads,
-            n_heads,  # MHA: n_kv_heads = n_heads
+            n_heads,  # MHA では n_kv_heads = n_heads
             n_layers, bytes_per_elem
         )
         mha_gb.append(float(bytes_convert(total_mha)))
@@ -46,10 +46,10 @@ def plot_abs_kv_vs_context_multi_groups():
     plt.figure()
     plt.plot(context_lengths, mha_gb, marker="o", label="MHA (KV total)")
 
-    # GQA curves for selected n_kv_groups
+    # 選択した n_kv_groups に対する GQA の曲線
     groups_list = [1, 2, 3, 6]
     for g in groups_list:
-        n_kv_heads = g  # n_kv_groups is the number of key-value heads
+        n_kv_heads = g  # n_kv_groups はキー・バリューのヘッド数
         gqa_gb = []
         for L in context_lengths:
             total_gqa = calc_kv_bytes_total(
@@ -58,7 +58,7 @@ def plot_abs_kv_vs_context_multi_groups():
             )
             gqa_gb.append(float(bytes_convert(total_gqa)))
 
-        # Compression rate relative to MHA
+        # MHA に対する圧縮率
         comp = (n_heads / n_kv_heads) if n_kv_heads > 0 else float("inf")
         plt.plot(context_lengths, gqa_gb, marker="o",
                  label=f"GQA (n_kv_groups={g}, {comp:,.1f}× compression)")

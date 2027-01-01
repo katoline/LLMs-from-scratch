@@ -29,7 +29,7 @@ import torch
 
 
 class LitGPTRMSNorm(torch.nn.Module):
-    """Root Mean Square Layer Normalization.
+    """二乗平均平方根（RMS）層正規化。
 
     From https://github.com/Lightning-AI/litgpt/blob/main/litgpt/model.py
     Apache License 2.0-Clause License: https://github.com/Lightning-AI/litgpt/blob/main/LICENSE.md
@@ -48,7 +48,7 @@ class LitGPTRMSNorm(torch.nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         dtype = x.dtype
         x = x.float()
-        # NOTE: the original RMSNorm paper implementation is not equivalent
+        # 注: 元の RMSNorm 論文の実装は等価ではない
         norm_x = torch.mean(x * x, dim=self.dim, keepdim=True)
         x_normed = x * torch.rsqrt(norm_x + self.eps)
         weight = (1 + self.weight) if self.add_unit_offset else self.weight
@@ -66,7 +66,7 @@ def test_rope():
 
     from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding, apply_rotary_pos_emb
 
-    # Settings
+    # 設定
     batch_size = 1
     context_len = 8192
     num_heads = 4
@@ -80,7 +80,7 @@ def test_rope():
         "original_context_length": 8192,
     }
 
-    # Instantiate RoPE parameters
+    # RoPE のパラメーターを初期化する
     cos, sin = compute_rope_params(
         head_dim=head_dim,
         theta_base=rope_theta,
@@ -88,16 +88,16 @@ def test_rope():
         freq_config=rope_config,
     )
 
-    # Dummy query and key tensors
+    # ダミーのクエリとキーのテンソル
     torch.manual_seed(123)
     queries = torch.randn(batch_size, num_heads, context_len, head_dim)
     keys = torch.randn(batch_size, num_heads, context_len, head_dim)
 
-    # Apply rotary position embeddings
+    # 回転位置埋め込みを適用する
     queries_rot = apply_rope(queries, cos, sin)
     keys_rot = apply_rope(keys, cos, sin)
 
-    # Generate reference RoPE via HF
+    # HF を使って参照用の RoPE を生成する
     hf_rope_params = {
         "factor": 8.0,
         "low_freq_factor": 1.0,
@@ -117,7 +117,7 @@ def test_rope():
         num_attention_heads = num_heads
 
         def __init__(self):
-            # Transformers >=5.0.0 expects `rope_parameters` on the instance.
+            # Transformers >=5.0.0 ではインスタンスに `rope_parameters` が必要。
             self.rope_parameters = {**hf_rope_params, "rope_theta": rope_theta}
 
         def standardize_rope_params(self):
@@ -126,7 +126,7 @@ def test_rope():
                 params["rope_type"] = getattr(self, "rope_type", "default")
             if "rope_theta" not in params:
                 params["rope_theta"] = getattr(self, "rope_theta")
-            # Handle older key name used in this repo.
+            # このリポジトリで使われている古いキー名に対応する。
             if (
                 "original_max_position_embeddings" not in params
                 and "original_context_length" in params
@@ -149,13 +149,13 @@ def test_rope():
 
 
 GPT_CONFIG_124M = {
-    "vocab_size": 50257,     # Vocabulary size
-    "context_length": 1024,  # Context length
-    "emb_dim": 768,          # Embedding dimension
-    "n_heads": 12,           # Number of attention heads
-    "n_layers": 12,          # Number of layers
-    "drop_rate": 0.1,        # Dropout rate
-    "qkv_bias": False        # Query-Key-Value bias
+    "vocab_size": 50257,     # 語彙サイズ
+    "context_length": 1024,  # コンテキスト長
+    "emb_dim": 768,          # 埋め込み次元
+    "n_heads": 12,           # アテンションヘッドの数
+    "n_layers": 12,          # 層の数
+    "drop_rate": 0.1,        # ドロップアウト率
+    "qkv_bias": False        # クエリ・キー・バリューのバイアス
 }
 
 
@@ -176,20 +176,20 @@ def test_grouped_query_attention_equivalence():
         }
     )
 
-    # Causal mask for the slow version
+    # 低速版用の因果マスク
     mask = torch.triu(torch.ones(t, t, dtype=torch.bool), diagonal=1)
 
     attn1 = GroupedQueryAttention(d_in, d_out, num_heads, num_kv_groups)
     attn2 = GroupedQueryAttentionFast(d_in, d_out, num_heads, num_kv_groups)
 
-    # Copy weights to make both models identical
+    # 両方のモデルを同一にするため重みをコピーする
     attn2.load_state_dict(attn1.state_dict())
 
-    # Run both
+    # 両方のモデルを実行する
     y1 = attn1(x, mask, cos, sin)
     y2 = attn2(x, cos, sin)
 
-    # Compare outputs
+    # 出力を比較する
     max_diff = (y1 - y2).abs().max().item()
     print(f"Max difference between slow and fast outputs: {max_diff:.4e}")
     assert torch.allclose(y1, y2, atol=1e-4)
@@ -197,7 +197,7 @@ def test_grouped_query_attention_equivalence():
 
 @pytest.fixture(scope="session")
 def llama3_weights_path(tmp_path_factory):
-    """Creates and saves a deterministic Llama3 model for testing."""
+    """テスト用に再現性のある Llama3 モデルを作成して保存する。"""
     path = tmp_path_factory.mktemp("models") / "llama3_test_weights.pt"
 
     if not path.exists():
@@ -216,7 +216,7 @@ def llama3_weights_path(tmp_path_factory):
 @pytest.mark.parametrize("generate_fn", [generate_text_simple, generate_text_simple_cached])
 def test_model_variants(ModelClass, generate_fn, llama3_weights_path):
 
-    # Skip incompatible combinations
+    # 互換性のない組み合わせをスキップする
     if generate_fn is generate_text_simple and getattr(ModelClass, "reset_kv_cache", False):
         return
     if generate_fn is generate_text_simple_cached and not getattr(ModelClass, "reset_kv_cache", False):
@@ -261,7 +261,7 @@ def test_rmsnorm_equivalence():
     rms_norm = torch.nn.RMSNorm(hidden_size, eps=1e-6)
     lit_norm = LitGPTRMSNorm(hidden_size)
 
-    # Sync weights
+    # 重みを同期する
     with torch.no_grad():
         lit_norm.weight.copy_(lit_norm.weight)
 
@@ -333,7 +333,7 @@ def test_llama3_base_equivalence_with_transformers():
 
 @pytest.fixture
 def tiny_llama3_tokenizer_file(tmp_path):
-    # Byte-level BPE file with one token per byte (no merges), so no download is needed
+    # 1 バイトにつき 1 トークン（マージなし）のバイトレベル BPE ファイルなので、ダウンロードは不要
     path = tmp_path / "tokenizer.model"
     lines = [f"{base64.b64encode(bytes([i])).decode()} {i}" for i in range(256)]
     path.write_text("\n".join(lines) + "\n")
@@ -350,7 +350,7 @@ def test_llama3_tokenizer_allowed_special(TokenizerClass, ChatFormatClass, tiny_
     eot_id = tokenizer.special["<|eot_id|>"]
     text = "Hi<|eot_id|>"
 
-    # Special tokens in plain text are still rejected by default
+    # プレーンテキスト内の特殊トークンはデフォルトで引き続き拒否される
     with pytest.raises(ValueError):
         tokenizer.encode(text)
 
@@ -360,7 +360,7 @@ def test_llama3_tokenizer_allowed_special(TokenizerClass, ChatFormatClass, tiny_
 
     chat = ChatFormatClass(tokenizer)
     ids = chat.encode("Hello", system_message=text, allowed_special="all")
-    # One from the system message itself, plus the end of the system and user turns
+    # システムメッセージ自体に含まれる 1 個と、システムターンおよびユーザーターンの終端
     assert ids.count(eot_id) == 3
 
     with pytest.raises(ValueError, match="eot_id"):

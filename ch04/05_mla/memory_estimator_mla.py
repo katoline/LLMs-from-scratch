@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 #
-# KV-cache memory estimator for MHA vs GQA vs MLA
+# MHA・GQA・MLA の KV キャッシュメモリを推定する
 
 import argparse
 import math
@@ -24,15 +24,15 @@ def convert_bytes(n):
 
 def calc_kv_bytes_total(batch, context_length, emb_dim, n_heads,
                              n_kv_heads, n_layers, bytes_per_elem):
-    # Generic KV-cache: per-head dim is embed_dim / n_heads, times 2 for K and V
+    # 一般的な KV キャッシュ: ヘッドごとの次元は embed_dim / n_heads、K と V で 2 倍
     head_dim = math.ceil(emb_dim / n_heads)
     per_layer = batch * context_length * head_dim * n_kv_heads * 2 * bytes_per_elem
     return per_layer * n_layers
 
 
 def calc_mla_bytes_total(batch, context_length, n_layers, latent_dim, bytes_per_elem):
-    # Simple MLA (per-token compressed latent)
-    # bytes ≈ batch × seqlen × n_layers × latent_dim × bytes_per_elem
+    # 単純な MLA（トークンごとに圧縮した潜在ベクトル）
+    # バイト数 ≈ batch × seqlen × n_layers × latent_dim × bytes_per_elem
     return batch * context_length * n_layers * latent_dim * bytes_per_elem
 
 
@@ -64,8 +64,8 @@ def main():
     head_dim = math.ceil(cfg["emb_dim"] / cfg["n_heads"])
 
     n_kv_heads_mha = cfg["n_heads"]
-    # n_kv_groups is the number of key-value heads (see GroupedQueryAttention
-    # in ../04_gqa/gpt_with_kv_gqa.py, where W_key/W_value project to n_kv_groups * head_dim)
+    # n_kv_groups はキー・バリューのヘッド数（GroupedQueryAttention を参照:
+    # ../04_gqa/gpt_with_kv_gqa.py では W_key/W_value が n_kv_groups * head_dim に射影する）
     n_kv_heads_gqa = cfg["n_kv_groups"]
 
     total_mha = calc_kv_bytes_total(

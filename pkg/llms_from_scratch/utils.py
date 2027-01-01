@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# Internal utility functions (not intended for public use)
+# 内部ユーティリティ関数（公開用ではない）
 
 import ast
 import re
@@ -42,8 +42,8 @@ def _extract_defs_and_classes_from_code(src):
         if not header.endswith(":"):
             return False
 
-        # Track bracket balance for multiline signatures
-        # like:
+        # 複数行のシグネチャに対して括弧の対応バランスを追跡する
+        # 例:
         # def fn(
         #     arg,
         # ):
@@ -73,7 +73,7 @@ def _extract_defs_and_classes_from_code(src):
             base_indent = len(line) - len(stripped)
             i += 1
 
-            # Handle multiline signatures before consuming the function/class body.
+            # 関数やクラスの本体を読み進める前に、複数行のシグネチャを処理する。
             header_lines = [line]
             while i < len(lines) and not _is_header_complete(header_lines):
                 header_lines.append(lines[i])
@@ -96,9 +96,9 @@ def _extract_defs_and_classes_from_code(src):
 
     code = "\n".join(kept)
 
-    # General rule:
-    # replace functions defined like `def load_weights_into_xxx(ClassName, ...`
-    # with `def load_weights_into_xxx(model, ...`
+    # 一般的なルール:
+    # `def load_weights_into_xxx(ClassName, ...` のように定義された関数を
+    # `def load_weights_into_xxx(model, ...` に置き換える
     code = re.sub(
         r"(def\s+load_weights_into_\w+\s*\()\s*\w+\s*,",
         r"\1model,",
@@ -151,7 +151,7 @@ def import_definitions_from_notebook(nb_dir_or_path, notebook_name=None, *, extr
 
 
 def download_file(url, out_dir="."):
-    """Simple file download utility for tests."""
+    """テスト用のシンプルなファイルダウンロードユーティリティ。"""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     filename = Path(url).name

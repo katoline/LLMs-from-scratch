@@ -4,11 +4,11 @@
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
 """
-Script for pretraining a small GPT-2 124M parameter model
-on books from Project Gutenberg.
+Project Gutenberg の書籍を使って、GPT-2 の 124M パラメータの小さなモデルを
+事前学習（pretraining）するスクリプト。
 
-Before running this script, make sure you downloaded and
-processed the dataset as described in the README.md.
+このスクリプトを実行する前に、README.md の説明に従って
+データセットをダウンロードし、前処理を済ませておいてください。
 """
 
 import argparse
@@ -18,7 +18,7 @@ import time
 import tiktoken
 import torch
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順は次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch02 import create_dataloader_v1
 from llms_from_scratch.ch04 import GPTModel
@@ -61,7 +61,7 @@ def convert_time(seconds):
 
 
 def print_eta(start_time, book_start_time, index, total_files):
-    book_end_time = time.time()  # End time of processing this book
+    book_end_time = time.time()  # この書籍の処理が終了した時刻
     elapsed_time = book_end_time - book_start_time
     total_elapsed_time = book_end_time - start_time
     books_remaining = total_files - index
@@ -90,13 +90,13 @@ def train_model_simple(model, optimizer, device, n_epochs,
     try:
         for epoch in range(n_epochs):
 
-            # Iterate over the books in the training corpus
+            # 学習コーパス内の書籍を順に処理する
             for index, file_path in enumerate(all_files, 1):
                 book_start_time = time.time()
                 text_data = read_text_file(file_path) + " <|endoftext|> "
                 print(f"Tokenizing file {index} of {total_files}: {file_path}")
 
-                # Initialize new data loaders for each book
+                # 書籍ごとに新しいデータローダーを初期化する
                 train_loader, val_loader = create_dataloaders(
                     text_data,
                     train_ratio=train_ratio,
@@ -115,7 +115,7 @@ def train_model_simple(model, optimizer, device, n_epochs,
                     tokens_seen += input_batch.numel()
                     global_step += 1
 
-                    # Optional evaluation step
+                    # 任意の評価ステップ
                     if global_step % eval_freq == 0:
                         train_loss, val_loss = evaluate_model(
                             model, train_loader, val_loader, device, eval_iter)
@@ -125,13 +125,13 @@ def train_model_simple(model, optimizer, device, n_epochs,
                         print(f"Ep {epoch+1} (Step {global_step}): "
                               f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
 
-                    # Generate text passage
+                    # テキストの抜粋を生成する
                     if global_step % print_sample_iter == 0:
                         generate_and_print_sample(
                             model, tokenizer, device, start_context
                         )
 
-                    # The training log numbers the first optimizer update as step 0.
+                    # 学習ログでは最初のオプティマイザーの更新をステップ 0 として数える。
                     completed_steps = global_step + 1
                     if completed_steps % save_ckpt_freq == 0:
                         file_name = output_dir / f"model_pg_{completed_steps}.pth"
@@ -179,24 +179,24 @@ if __name__ == "__main__":
 
     if args.debug:
         GPT_CONFIG_124M = {
-            "vocab_size": 50257,     # Vocabulary size
-            "context_length": 10,    # Context length
-            "emb_dim": 12,           # Embedding dimension
-            "n_heads": 2,            # Number of attention heads
-            "n_layers": 2,           # Number of layers
-            "drop_rate": 0.0,        # Dropout rate, deactivated via 0.0 as dropout in LLMs is not recommended anymore
-            "qkv_bias": False        # Query-key-value bias
+            "vocab_size": 50257,     # 語彙サイズ
+            "context_length": 10,    # コンテキスト長
+            "emb_dim": 12,           # 埋め込みの次元
+            "n_heads": 2,            # アテンションヘッドの数
+            "n_layers": 2,           # 層の数
+            "drop_rate": 0.0,        # ドロップアウト率。LLM ではドロップアウトが推奨されなくなったため 0.0 で無効化
+            "qkv_bias": False        # クエリ・キー・バリューのバイアス
         }
 
     else:
         GPT_CONFIG_124M = {
-            "vocab_size": 50257,     # Vocabulary size
-            "context_length": 1024,  # Context length
-            "emb_dim": 768,          # Embedding dimension
-            "n_heads": 12,           # Number of attention heads
-            "n_layers": 12,          # Number of layers
-            "drop_rate": 0.1,        # Dropout rate
-            "qkv_bias": False        # Query-key-value bias
+            "vocab_size": 50257,     # 語彙サイズ
+            "context_length": 1024,  # コンテキスト長
+            "emb_dim": 768,          # 埋め込みの次元
+            "n_heads": 12,           # アテンションヘッドの数
+            "n_layers": 12,          # 層の数
+            "drop_rate": 0.1,        # ドロップアウト率
+            "qkv_bias": False        # クエリ・キー・バリューのバイアス
         }
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

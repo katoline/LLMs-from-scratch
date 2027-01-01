@@ -11,7 +11,7 @@ import torch
 
 from llms_from_scratch.utils import import_definitions_from_notebook
 
-# The debugger can also be run directly from its own subdirectory.
+# このデバッガーは自身のサブディレクトリから直接実行することもできる。
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from gemma4_test_utils import add_unused_shared_kv_weights, register_scaled_embedding_hook

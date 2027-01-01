@@ -23,7 +23,7 @@ def generate_text_simple(model, idx, max_new_tokens, context_size=None, use_cach
             for step in range(max_new_tokens):
                 next_idx = logits[:, -1].argmax(dim=-1, keepdim=True)
                 idx = torch.cat([idx, next_idx], dim=1)
-                if step + 1 < max_new_tokens:  # Skips the forward pass after the last token is generated
+                if step + 1 < max_new_tokens:  # 最後のトークンを生成した後はフォワードパスを省略する
                     logits = model(next_idx, cache=cache)
         else:
             for _ in range(max_new_tokens):
@@ -35,7 +35,7 @@ def generate_text_simple(model, idx, max_new_tokens, context_size=None, use_cach
 
 
 def generate_text_simple_stream(model, token_ids, max_new_tokens, eos_token_id=None, context_size=None):
-    # context_size is accepted for backward compatibility and has no effect.
+    # context_size は後方互換性のために受け付けているが、効果はない。
     if context_size is not None:
         warnings.warn(
             "context_size is ignored by this streaming generator. Prompts are not "
@@ -49,7 +49,7 @@ def generate_text_simple_stream(model, token_ids, max_new_tokens, eos_token_id=N
         cache = KVCache(n_layers=model.cfg["n_layers"])
         model.reset_kv_cache()
 
-        # Prime the cache with the initial context
+        # 初期コンテキストでキャッシュを満たす
         logits = model(token_ids, cache=cache)
 
     for step in range(max_new_tokens):
@@ -58,10 +58,10 @@ def generate_text_simple_stream(model, token_ids, max_new_tokens, eos_token_id=N
         if eos_token_id is not None and torch.all(next_token == eos_token_id):
             break
 
-        # Keep yield outside torch.no_grad() so the caller's gradient mode stays unchanged.
+        # 呼び出し元の勾配モードを変えないよう、yield を torch.no_grad() の外に置く。
         yield next_token
 
-        # Feed only the new token to the model; cache handles history
-        if step + 1 < max_new_tokens:  # Skips the forward pass after the last token is generated
+        # モデルには新しいトークンだけを入力し、履歴はキャッシュが処理する
+        if step + 1 < max_new_tokens:  # 最後のトークンを生成した後はフォワードパスを省略する
             with torch.no_grad():
                 logits = model(next_token, cache=cache)

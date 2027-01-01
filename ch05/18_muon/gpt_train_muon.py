@@ -11,18 +11,18 @@ import torch
 import tiktoken
 
 
-# Import from local files
+# ローカルファイルからのインポート
 from previous_chapters import GPTModel, create_dataloader_v1, generate_text_simple
 
 
 def text_to_token_ids(text, tokenizer):
     encoded = tokenizer.encode(text)
-    encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # add batch dimension
+    encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # バッチ次元を追加
     return encoded_tensor
 
 
 def token_ids_to_text(token_ids, tokenizer):
-    flat = token_ids.squeeze(0)  # remove batch dimension
+    flat = token_ids.squeeze(0)  # バッチ次元を削除
     return tokenizer.decode(flat.tolist())
 
 
@@ -69,7 +69,7 @@ def generate_and_print_sample(model, tokenizer, device, start_context):
             max_new_tokens=50, context_size=context_size
         )
         decoded_text = token_ids_to_text(token_ids, tokenizer)
-        print(decoded_text.replace("\n", " "))  # Compact print format
+        print(decoded_text.replace("\n", " "))  # 表示を簡潔にするための形式
     model.train()
 
 
@@ -110,26 +110,26 @@ def create_muon_optimizers(model, adamw_learning_rate, muon_learning_rate, weigh
 
 def train_model_simple(model, train_loader, val_loader, optimizers, device, num_epochs,
                        eval_freq, eval_iter, start_context, tokenizer, max_steps=None):
-    # Initialize lists to track losses and tokens seen
+    # 損失と処理済みトークンを記録するリストを初期化
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen = 0
     global_step = -1
 
-    # Main training loop
+    # メインの学習ループ
     for epoch in range(num_epochs):
-        model.train()  # Set model to training mode
+        model.train()  # モデルを学習モードに設定
 
         for input_batch, target_batch in train_loader:
             for optimizer in optimizers:
-                optimizer.zero_grad()  # Reset loss gradients from previous batch iteration
+                optimizer.zero_grad()  # 前のバッチ反復で計算した損失の勾配をリセット
             loss = calc_loss_batch(input_batch, target_batch, model, device)
-            loss.backward()  # Calculate loss gradients
+            loss.backward()  # 損失の勾配を計算
             for optimizer in optimizers:
-                optimizer.step()  # Update model weights using loss gradients
+                optimizer.step()  # 損失の勾配を使ってモデルの重みを更新
             tokens_seen += input_batch.numel()
             global_step += 1
 
-            # Optional evaluation step
+            # 任意の評価ステップ
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader, device, eval_iter)
@@ -142,7 +142,7 @@ def train_model_simple(model, train_loader, val_loader, optimizers, device, num_
             if max_steps is not None and global_step + 1 >= max_steps:
                 break
 
-        # Print a sample text after each epoch
+        # 各エポックの後にサンプルテキストを表示
         generate_and_print_sample(
             model, tokenizer, device, start_context
         )
@@ -156,19 +156,19 @@ def train_model_simple(model, train_loader, val_loader, optimizers, device, num_
 def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
     fig, ax1 = plt.subplots()
 
-    # Plot training and validation loss against epochs
+    # エポックに対する学習損失と検証損失をプロット
     ax1.plot(epochs_seen, train_losses, label="Training loss")
     ax1.plot(epochs_seen, val_losses, linestyle="-.", label="Validation loss")
     ax1.set_xlabel("Epochs")
     ax1.set_ylabel("Loss")
     ax1.legend(loc="upper right")
 
-    # Create a second x-axis for tokens seen
-    ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-    ax2.plot(tokens_seen, train_losses, alpha=0)  # Invisible plot for aligning ticks
+    # 処理済みトークン数用の第 2 軸を作成
+    ax2 = ax1.twiny()  # 同じ y 軸を共有する第 2 の x 軸を作成
+    ax2.plot(tokens_seen, train_losses, alpha=0)  # 目盛りを揃えるための不可視プロット
     ax2.set_xlabel("Tokens seen")
 
-    fig.tight_layout()  # Adjust layout to make room
+    fig.tight_layout()  # 余白を確保するためにレイアウトを調整
     # plt.show()
 
 
@@ -178,7 +178,7 @@ def main(gpt_config, settings):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     ##############################
-    # Download data if necessary
+    # 必要に応じてデータをダウンロード
     ##############################
 
     file_path = "the-verdict.txt"
@@ -194,11 +194,11 @@ def main(gpt_config, settings):
         with open(file_path, "r", encoding="utf-8") as file:
             text_data = file.read()
     ##############################
-    # Initialize model
+    # モデルを初期化
     ##############################
 
     model = GPTModel(gpt_config)
-    model.to(device)  # no assignment model = model.to(device) necessary for nn.Module classes
+    model.to(device)  # nn.Module クラスでは model = model.to(device) の代入は不要
     optimizers = create_muon_optimizers(
         model,
         adamw_learning_rate=settings["learning_rate"],
@@ -207,10 +207,10 @@ def main(gpt_config, settings):
     )
 
     ##############################
-    # Set up dataloaders
+    # データローダーを準備
     ##############################
 
-    # Train/validation ratio
+    # 学習/検証の分割比率
     train_ratio = 0.90
     split_idx = int(train_ratio * len(text_data))
 
@@ -235,7 +235,7 @@ def main(gpt_config, settings):
     )
 
     ##############################
-    # Train model
+    # モデルを学習
     ##############################
 
     tokenizer = tiktoken.get_encoding("gpt2")
@@ -262,13 +262,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,    # Vocabulary size
-        "context_length": 256,  # Shortened context length (orig: 1024)
-        "emb_dim": 768,         # Embedding dimension
-        "n_heads": 12,          # Number of attention heads
-        "n_layers": 12,         # Number of layers
-        "drop_rate": 0.1,       # Dropout rate
-        "qkv_bias": False       # Query-key-value bias
+        "vocab_size": 50257,    # 語彙サイズ
+        "context_length": 256,  # 短縮したコンテキスト長（元は 1024）
+        "emb_dim": 768,         # 埋め込み次元
+        "n_heads": 12,          # アテンションヘッドの数
+        "n_layers": 12,         # 層の数
+        "drop_rate": 0.1,       # ドロップアウト率
+        "qkv_bias": False       # Query-Key-Value のバイアス
     }
 
     OTHER_SETTINGS = {
@@ -281,21 +281,21 @@ if __name__ == "__main__":
     }
 
     ###########################
-    # Initiate training
+    # 学習を開始
     ###########################
 
     train_losses, val_losses, tokens_seen, model = main(GPT_CONFIG_124M, OTHER_SETTINGS)
 
     ###########################
-    # After training
+    # 学習後
     ###########################
 
-    # Plot results
+    # 結果をプロット
     epochs_tensor = torch.linspace(0, OTHER_SETTINGS["num_epochs"], len(train_losses))
     plot_losses(epochs_tensor, tokens_seen, train_losses, val_losses)
     plt.savefig("loss.pdf")
 
-    # Save and load model
+    # モデルを保存して読み込む
     torch.save(model.state_dict(), "model.pth")
     model = GPTModel(GPT_CONFIG_124M)
     model.load_state_dict(torch.load("model.pth", weights_only=True))

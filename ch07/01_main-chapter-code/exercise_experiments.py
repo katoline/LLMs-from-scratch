@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 #
-# Code to run the exercises; see exercise-solutions.ipynb for more information
+# 演習問題を実行するためのコードです。詳しくは exercise-solutions.ipynb を参照してください
 
 from functools import partial
 from importlib.metadata import version
@@ -21,7 +21,7 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
-# Import from local files in this folder
+# このフォルダー内のローカルファイルからインポートする
 from gpt_download import download_and_load_gpt2
 from previous_chapters import (
     calc_loss_loader,
@@ -38,7 +38,7 @@ class InstructionDataset(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
 
-        # Pre-tokenize texts
+        # テキストを事前にトークン化する
         self.encoded_texts = []
         for entry in data:
             instruction_plus_input = format_input(entry)
@@ -59,7 +59,7 @@ class InstructionDatasetWithMasking(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
 
-        # New: Separate list for instruction lengths
+        # 新規: 指示の長さを格納する別のリスト
         self.instruction_lengths = []
         self.encoded_texts = []
 
@@ -72,12 +72,12 @@ class InstructionDatasetWithMasking(Dataset):
                 tokenizer.encode(full_text)
             )
 
-            # New: collect instruction lengths
+            # 新規: 指示の長さを収集する
             instruction_length = len(tokenizer.encode(instruction_plus_input))
             self.instruction_lengths.append(instruction_length)
 
     def __getitem__(self, index):
-        # New: return both instruction lengths and texts separately
+        # 新規: 指示の長さとテキストの両方を別々に返す
         return self.instruction_lengths[index], self.encoded_texts[index]
 
     def __len__(self):
@@ -88,12 +88,12 @@ class InstructionDatasetPhi(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
 
-        # Pre-tokenize texts
+        # テキストを事前にトークン化する
         self.encoded_texts = []
         for entry in data:
 
             ###################################################################
-            # NEW: Use `format_input_phi` and adjust the response text template
+            # 新規: `format_input_phi` を使い、応答テキストのテンプレートを調整する
             instruction_plus_input = format_input_phi(entry)
             response_text = f"\n<|assistant|>:\n{entry['output']}"
             ###################################################################
@@ -125,16 +125,16 @@ class LoRALayer(torch.nn.Module):
     def __init__(self, in_dim, out_dim, rank, alpha):
         super().__init__()
         self.A = torch.nn.Parameter(torch.empty(in_dim, rank))
-        torch.nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))  # similar to standard weight initialization
+        torch.nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))  # 標準的な重みの初期化と同様
         self.B = torch.nn.Parameter(torch.zeros(rank, out_dim))
         self.alpha = alpha
         self.rank = rank
 
     def forward(self, x):
-        # Book formula:      alpha_book * (x @ A @ B)
-        # Canonical formula: (alpha_canonical / rank) * (x @ A @ B)
-        # For the same rank and matrices, they are equal when alpha_canonical = alpha_book * rank.
-        # Here, alpha_book=16 and rank=16 give alpha_canonical=256, so 256 / 16 = 16.
+        # 書籍の式:   alpha_book * (x @ A @ B)
+        # 標準的な式: (alpha_canonical / rank) * (x @ A @ B)
+        # 同じ rank と行列であれば、alpha_canonical = alpha_book * rank のときに両者は等しい。
+        # ここでは alpha_book=16、rank=16 なので alpha_canonical=256 となり、256 / 16 = 16 になる。
         x = (self.alpha / self.rank) * (x @ self.A @ self.B)
         return x
 
@@ -142,10 +142,10 @@ class LoRALayer(torch.nn.Module):
 def replace_linear_with_lora(model, rank, alpha):
     for name, module in model.named_children():
         if isinstance(module, torch.nn.Linear):
-            # Replace the Linear layer with LinearWithLoRA
+            # Linear 層を LinearWithLoRA に置き換える
             setattr(model, name, LinearWithLoRA(module, rank, alpha))
         else:
-            # Recursively apply the same function to child modules
+            # 子モジュールにも同じ関数を再帰的に適用する
             replace_linear_with_lora(module, rank, alpha)
 
 
@@ -156,28 +156,28 @@ def custom_collate_fn(
     allowed_max_length=None,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
+    # バッチ内で最長の系列を探す
     batch_max_length = max(len(item)+1 for item in batch)
 
-    # Pad and prepare inputs and targets
+    # 入力とターゲットをパディングして準備する
     inputs_lst, targets_lst = [], []
 
     for item in batch:
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to max_length
+        # 系列を max_length までパディングする
         padded = new_item + [pad_token_id] * (batch_max_length - len(new_item))
-        inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
-        targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
+        inputs = torch.tensor(padded[:-1])  # 入力を得るため最後のトークンを切り捨てる
+        targets = torch.tensor(padded[1:])  # ターゲットを 1 つ右にずらす
 
-        # New: Replace all but the first padding tokens in targets by ignore_index
+        # 新規: ターゲット内の最初以外のパディングトークンを ignore_index に置き換える
         mask = targets == pad_token_id
         indices = torch.nonzero(mask).squeeze()
         if indices.numel() > 1:
             targets[indices[1:]] = ignore_index
 
-        # New: Optionally truncate to maximum sequence length
+        # 新規: オプションで最大系列長まで切り詰める
         if allowed_max_length is not None:
             inputs = inputs[:allowed_max_length]
             targets = targets[:allowed_max_length]
@@ -185,7 +185,7 @@ def custom_collate_fn(
         inputs_lst.append(inputs)
         targets_lst.append(targets)
 
-    # Convert list of inputs and targets to tensors and transfer to target device
+    # 入力とターゲットのリストをテンソルに変換し、対象デバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
 
@@ -199,31 +199,31 @@ def custom_collate_with_masking_fn(
     allowed_max_length=None,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
-    batch_max_length = max(len(item)+1 for instruction_length, item in batch)   # New: batch is now a tuple
+    # バッチ内で最長の系列を探す
+    batch_max_length = max(len(item)+1 for instruction_length, item in batch)   # 新規: バッチはタプルになった
 
-    # Pad and prepare inputs and targets
+    # 入力とターゲットをパディングして準備する
     inputs_lst, targets_lst = [], []
 
-    for instruction_length, item in batch:  # New: batch is now a tuple
+    for instruction_length, item in batch:  # 新規: バッチはタプルになった
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to max_length
+        # 系列を max_length までパディングする
         padded = new_item + [pad_token_id] * (batch_max_length - len(new_item))
-        inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
-        targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
+        inputs = torch.tensor(padded[:-1])  # 入力を得るため最後のトークンを切り捨てる
+        targets = torch.tensor(padded[1:])  # ターゲットを 1 つ右にずらす
 
-        # Replace all but the first padding tokens in targets by ignore_index
+        # ターゲット内の最初以外のパディングトークンを ignore_index に置き換える
         mask = targets == pad_token_id
         indices = torch.nonzero(mask).squeeze()
         if indices.numel() > 1:
             targets[indices[1:]] = ignore_index
 
-        # New: Mask all input and instruction tokens in the targets
+        # 新規: ターゲット内のすべての入力トークンと指示トークンをマスクする
         targets[:instruction_length-1] = -100
 
-        # Optionally truncate to maximum sequence length
+        # オプションで最大系列長まで切り詰める
         if allowed_max_length is not None:
             inputs = inputs[:allowed_max_length]
             targets = targets[:allowed_max_length]
@@ -231,7 +231,7 @@ def custom_collate_with_masking_fn(
         inputs_lst.append(inputs)
         targets_lst.append(targets)
 
-    # Convert list of inputs and targets to tensors and transfer to target device
+    # 入力とターゲットのリストをテンソルに変換し、対象デバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
 
@@ -280,20 +280,20 @@ def format_input(entry):
 def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses, plot_name):
     fig, ax1 = plt.subplots(figsize=(12, 6))
 
-    # Plot training and validation loss against epochs
+    # エポックに対する学習損失と検証損失をプロットする
     ax1.plot(epochs_seen, train_losses, label="Training loss")
     ax1.plot(epochs_seen, val_losses, linestyle="-.", label="Validation loss")
     ax1.set_xlabel("Epochs")
     ax1.set_ylabel("Loss")
     ax1.legend(loc="upper right")
-    ax1.xaxis.set_major_locator(MaxNLocator(integer=True))  # only show integer labels on x-axis
+    ax1.xaxis.set_major_locator(MaxNLocator(integer=True))  # x 軸には整数のラベルのみ表示する
 
-    # Create a second x-axis for tokens seen
-    ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-    ax2.plot(tokens_seen, train_losses, alpha=0)  # Invisible plot for aligning ticks
+    # 処理済みトークン数用の第 2 の x 軸を作成する
+    ax2 = ax1.twiny()  # 同じ y 軸を共有する第 2 の x 軸を作成する
+    ax2.plot(tokens_seen, train_losses, alpha=0)  # 目盛りを揃えるための不可視のプロット
     ax2.set_xlabel("Tokens seen")
 
-    fig.tight_layout()  # Adjust layout to make room
+    fig.tight_layout()  # 余白を確保するためレイアウトを調整する
     print(f"Plot saved as {plot_name}")
     plt.savefig(plot_name)
     # plt.show()
@@ -301,26 +301,26 @@ def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses, plot_name):
 
 def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False):
     #######################################
-    # Print package versions
+    # パッケージのバージョンを表示する
     #######################################
     print()
     pkgs = [
-        "matplotlib",  # Plotting library
-        "tiktoken",    # Tokenizer
-        "torch",       # Deep learning library
-        "tqdm",        # Progress bar
-        "tensorflow",  # For OpenAI's pretrained weights
+        "matplotlib",  # プロット用ライブラリ
+        "tiktoken",    # トークナイザー
+        "torch",       # 深層学習ライブラリ
+        "tqdm",        # 進捗バー
+        "tensorflow",  # OpenAI の事前学習済み重み用
     ]
     for p in pkgs:
         print(f"{p} version: {version(p)}")
     print(50*"-")
 
     #######################################
-    # Download and prepare dataset
+    # データセットをダウンロードして準備する
     #######################################
     if alpaca52k:
-        # Use a separate file name so that the instruction-data.json that ships in
-        # this folder is not loaded instead of the 52k Alpaca dataset
+        # このフォルダーに付属する instruction-data.json ではなく 52k Alpaca
+        # データセットが読み込まれるように、別のファイル名を使う
         file_path = "alpaca_data.json"
         url = "https://raw.githubusercontent.com/tatsu-lab/stanford_alpaca/main/alpaca_data.json"
     else:
@@ -328,8 +328,8 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
         url = "https://raw.githubusercontent.com/rasbt/LLMs-from-scratch/main/ch07/01_main-chapter-code/instruction-data.json"
     data = download_and_load_file(file_path, url)
 
-    train_portion = int(len(data) * 0.85)  # 85% for training
-    test_portion = int(len(data) * 0.1)    # 10% for testing
+    train_portion = int(len(data) * 0.85)  # 85% を学習用にする
+    test_portion = int(len(data) * 0.1)    # 10% をテスト用にする
 
     train_data = data[:train_portion]
     test_data = data[train_portion:train_portion + test_portion]
@@ -393,13 +393,13 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
     )
 
     #######################################
-    # Load pretrained model
+    # 事前学習済みモデルを読み込む
     #######################################
     BASE_CONFIG = {
-        "vocab_size": 50257,     # Vocabulary size
-        "context_length": 1024,  # Context length
-        "drop_rate": 0.0,        # Dropout rate
-        "qkv_bias": True         # Query-key-value bias
+        "vocab_size": 50257,     # 語彙サイズ
+        "context_length": 1024,  # コンテキスト長
+        "drop_rate": 0.0,        # ドロップアウト率
+        "qkv_bias": True         # クエリ・キー・バリューのバイアス
     }
 
     model_configs = {
@@ -433,7 +433,7 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
 
         total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
         print(f"Total trainable parameters after: {total_params:,}")
-        # alpha / rank = 256 / 16 = 16 preserves the book's original scaling.
+        # alpha / rank = 256 / 16 = 16 とすることで、書籍本来のスケーリングを保つ。
         replace_linear_with_lora(model, rank=16, alpha=256)
 
         total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -441,7 +441,7 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
         model.to(device)
 
     #######################################
-    # Finetuning the model
+    # モデルをファインチューニングする
     #######################################
     print("Initial losses")
     with torch.no_grad():
@@ -488,7 +488,7 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
     print(50*"-")
 
     #######################################
-    # Saving results
+    # 結果を保存する
     #######################################
     print("Generating responses")
     model.eval()
@@ -532,7 +532,7 @@ def main(mask_instructions=False, alpaca52k=False, phi3_prompt=False, lora=False
         file_name = file_name.replace(".pth", "-baseline.pth")
 
     with open(test_data_path, "w") as file:
-        json.dump(test_data, file, indent=4)  # "indent" for pretty-printing
+        json.dump(test_data, file, indent=4)  # "indent" は見やすく整形するため
     print(f"Responses saved as {test_data_path}")
 
     torch.save(model.state_dict(), file_name)

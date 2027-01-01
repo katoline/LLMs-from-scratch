@@ -13,15 +13,15 @@ class NeuralNetwork(torch.nn.Module):
 
         self.layers = torch.nn.Sequential(
 
-            # 1st hidden layer
+            # 第 1 隠れ層
             torch.nn.Linear(num_inputs, 30),
             torch.nn.ReLU(),
 
-            # 2nd hidden layer
+            # 第 2 隠れ層
             torch.nn.Linear(30, 20),
             torch.nn.ReLU(),
 
-            # output layer
+            # 出力層
             torch.nn.Linear(20, num_outputs),
         )
 

@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 #
-# KV-cache memory estimator for MHA vs GQA with SWA.
+# SWA を用いた MHA と GQA の KV キャッシュメモリを推定する
 
 import argparse
 import math
@@ -23,12 +23,12 @@ def convert_bytes(n):
 
 
 def calc_kv_bytes_per_layer(batch, context_length, head_dim, n_kv_heads, bytes_per_elem):
-    # KV = batch * tokens * head_dim * n_kv_heads * 2 (K,V) * bytes
+    # KV = バッチ数 * トークン数 * head_dim * n_kv_heads * 2（K, V）* バイト数
     return batch * context_length * head_dim * n_kv_heads * 2 * bytes_per_elem
 
 
 def parse_ratio(ratio_str):
-    # "--swa_ratio a:b" means a SWA layers for every b full layers within a block
+    # "--swa_ratio a:b" は、1 ブロック内で b 個のフル層に対して a 個の SWA 層を置くことを意味する
     try:
         a_str, b_str = ratio_str.split(":")
         a, b = int(a_str), int(b_str)
@@ -55,8 +55,8 @@ def estimate_totals(context_length, sliding_window_size, emb_dim, n_heads, n_lay
     bytes_per_elem = DTYPE_BYTES[dtype]
     head_dim = math.ceil(emb_dim / n_heads)
     n_kv_heads_mha = n_heads
-    # n_kv_groups is the number of key-value heads (see GroupedQueryAttention
-    # in ../04_gqa/gpt_with_kv_gqa.py, where W_key/W_value project to n_kv_groups * head_dim)
+    # n_kv_groups はキー・バリューのヘッド数（GroupedQueryAttention を参照:
+    # ../04_gqa/gpt_with_kv_gqa.py では W_key/W_value が n_kv_groups * head_dim に射影する）
     n_kv_heads_gqa = n_kv_groups
 
     a_swa, b_full = parse_ratio(swa_ratio)
@@ -65,13 +65,13 @@ def estimate_totals(context_length, sliding_window_size, emb_dim, n_heads, n_lay
     eff_W = min(context_length, sliding_window_size)
     L = context_length
 
-    # Per-layer costs
+    # 層ごとのコスト
     per_mha_full = calc_kv_bytes_per_layer(batch_size, L, head_dim, n_kv_heads_mha, bytes_per_elem)
     per_gqa_full = calc_kv_bytes_per_layer(batch_size, L, head_dim, n_kv_heads_gqa, bytes_per_elem)
     per_mha_swa = calc_kv_bytes_per_layer(batch_size, eff_W, head_dim, n_kv_heads_mha, bytes_per_elem)
     per_gqa_swa = calc_kv_bytes_per_layer(batch_size, eff_W, head_dim, n_kv_heads_gqa, bytes_per_elem)
 
-    # Totals
+    # 合計
     total_mha_allfull = per_mha_full * n_layers
     total_gqa_allfull = per_gqa_full * n_layers
     total_mixed_mha = n_swa_layers * per_mha_swa + n_full_layers * per_mha_full

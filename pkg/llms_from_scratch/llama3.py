@@ -14,16 +14,16 @@ from tiktoken.load import load_tiktoken_bpe
 
 
 LLAMA32_CONFIG_1B = {
-    "vocab_size": 128_256,           # Vocabulary size
-    "context_length": 131_072,       # Context length that was used to train the model
-    "emb_dim": 2048,                 # Embedding dimension
-    "n_heads": 32,                   # Number of attention heads
-    "n_layers": 16,                  # Number of layers
-    "hidden_dim": 8192,              # Size of the intermediate dimension in FeedForward
-    "n_kv_groups": 8,                # Key-Value groups for grouped-query attention
-    "rope_base": 500_000.0,          # The base in RoPE's "theta"
-    "dtype": torch.bfloat16,         # Lower-precision dtype to reduce memory usage
-    "rope_freq": {                   # RoPE frequency scaling
+    "vocab_size": 128_256,           # 語彙サイズ
+    "context_length": 131_072,       # モデルの学習に使用されたコンテキスト長
+    "emb_dim": 2048,                 # 埋め込み次元
+    "n_heads": 32,                   # アテンションヘッドの数
+    "n_layers": 16,                  # 層の数
+    "hidden_dim": 8192,              # フィードフォワードの中間次元サイズ
+    "n_kv_groups": 8,                # グループ化クエリ（grouped-query）アテンションのキー・バリューのグループ数
+    "rope_base": 500_000.0,          # RoPE の「theta」の基数
+    "dtype": torch.bfloat16,         # メモリ使用量を抑えるための低精度 dtype
+    "rope_freq": {                   # RoPE の周波数スケーリング
         "factor": 32.0,
         "low_freq_factor": 1.0,
         "high_freq_factor": 4.0,
@@ -32,16 +32,16 @@ LLAMA32_CONFIG_1B = {
 }
 
 LLAMA32_CONFIG_3B = {
-    "vocab_size": 128_256,           # Vocabulary size
-    "context_length": 131_072,       # Context length that was used to train the model
-    "emb_dim": 3072,                 # Embedding dimension
-    "n_heads": 24,                   # Number of attention heads
-    "n_layers": 28,                  # Number of layers
-    "hidden_dim": 8192,              # Size of the intermediate dimension in FeedForward
-    "n_kv_groups": 8,                # Key-Value groups for grouped-query attention
-    "rope_base": 500_000.0,          # The base in RoPE's "theta"
-    "dtype": torch.bfloat16,         # Lower-precision dtype to reduce memory usage
-    "rope_freq": {                   # RoPE frequency scaling
+    "vocab_size": 128_256,           # 語彙サイズ
+    "context_length": 131_072,       # モデルの学習に使用されたコンテキスト長
+    "emb_dim": 3072,                 # 埋め込み次元
+    "n_heads": 24,                   # アテンションヘッドの数
+    "n_layers": 28,                  # 層の数
+    "hidden_dim": 8192,              # フィードフォワードの中間次元サイズ
+    "n_kv_groups": 8,                # グループ化クエリ（grouped-query）アテンションのキー・バリューのグループ数
+    "rope_base": 500_000.0,          # RoPE の「theta」の基数
+    "dtype": torch.bfloat16,         # メモリ使用量を抑えるための低精度 dtype
+    "rope_freq": {                   # RoPE の周波数スケーリング
         "factor": 32.0,
         "low_freq_factor": 1.0,
         "high_freq_factor": 4.0,
@@ -54,17 +54,17 @@ class Llama3Model(nn.Module):
     def __init__(self, cfg):
         super().__init__()
 
-        # Main model parameters
+        # モデルの主要パラメーター
         self.tok_emb = nn.Embedding(cfg["vocab_size"], cfg["emb_dim"], dtype=cfg["dtype"])
 
-        self.trf_blocks = nn.ModuleList(  # ModuleList since Sequential can only accept one input, and we need `x, mask, cos, sin`
+        self.trf_blocks = nn.ModuleList(  # Sequential は 1 つの入力しか受け取れないが、`x, mask, cos, sin` が必要なため ModuleList を使う
             [TransformerBlock(cfg) for _ in range(cfg["n_layers"])]
         )
 
         self.final_norm = nn.RMSNorm(cfg["emb_dim"], eps=1e-5, dtype=cfg["dtype"])
         self.out_head = nn.Linear(cfg["emb_dim"], cfg["vocab_size"], bias=False, dtype=cfg["dtype"])
 
-        # Reusable utilities
+        # 再利用可能なユーティリティ
         cos, sin = compute_rope_params(
             head_dim=cfg["emb_dim"] // cfg["n_heads"],
             theta_base=cfg["rope_base"],
@@ -104,17 +104,17 @@ class TransformerBlock(nn.Module):
         self.norm2 = nn.RMSNorm(cfg["emb_dim"], eps=1e-5, dtype=cfg["dtype"])
 
     def forward(self, x, mask, cos, sin):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
-        x = self.att(x, mask, cos, sin)  # Shape [batch_size, num_tokens, emb_size]
-        x = x + shortcut  # Add the original input back
+        x = self.att(x, mask, cos, sin)  # 形状 [batch_size, num_tokens, emb_size]
+        x = x + shortcut  # 元の入力を足し戻す
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         x = self.ff(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
         return x
 
@@ -156,73 +156,72 @@ class GroupedQueryAttention(nn.Module):
     def forward(self, x, mask, cos, sin):
         b, num_tokens, d_in = x.shape
 
-        queries = self.W_query(x)  # Shape: (b, num_tokens, d_out)
-        keys = self.W_key(x)  # Shape: (b, num_tokens, num_kv_groups * head_dim)
-        values = self.W_value(x)  # Shape: (b, num_tokens, num_kv_groups * head_dim)
+        queries = self.W_query(x)  # 形状: (b, num_tokens, d_out)
+        keys = self.W_key(x)  # 形状: (b, num_tokens, num_kv_groups * head_dim)
+        values = self.W_value(x)  # 形状: (b, num_tokens, num_kv_groups * head_dim)
 
-        # Reshape queries, keys, and values
+        # クエリ、キー、バリューを変形する
         queries = queries.view(b, num_tokens, self.num_heads, self.head_dim)
         keys = keys.view(b, num_tokens, self.num_kv_groups, self.head_dim)
         values = values.view(b, num_tokens, self.num_kv_groups, self.head_dim)
 
-        # Transpose keys, values, and queries
-        keys = keys.transpose(1, 2)  # Shape: (b, num_kv_groups, num_tokens, head_dim)
-        values = values.transpose(1, 2)  # Shape: (b, num_kv_groups, num_tokens, head_dim)
-        queries = queries.transpose(1, 2)  # Shape: (b, num_heads, num_tokens, head_dim)
+        # キー、バリュー、クエリを転置する
+        keys = keys.transpose(1, 2)  # 形状: (b, num_kv_groups, num_tokens, head_dim)
+        values = values.transpose(1, 2)  # 形状: (b, num_kv_groups, num_tokens, head_dim)
+        queries = queries.transpose(1, 2)  # 形状: (b, num_heads, num_tokens, head_dim)
 
-        # Apply RoPE
+        # RoPE を適用する
         keys = apply_rope(keys, cos, sin)
         queries = apply_rope(queries, cos, sin)
 
-        # Expand keys and values to match the number of heads
-        # Shape: (b, num_heads, num_tokens, head_dim)
-        keys = keys.repeat_interleave(self.group_size, dim=1)  # Shape: (b, num_heads, num_tokens, head_dim)
-        values = values.repeat_interleave(self.group_size, dim=1)  # Shape: (b, num_heads, num_tokens, head_dim)
-        # For example, before repeat_interleave along dim=1 (query groups):
+        # ヘッド数に合わせてキーとバリューを拡張する
+        # 形状: (b, num_heads, num_tokens, head_dim)
+        keys = keys.repeat_interleave(self.group_size, dim=1)  # 形状: (b, num_heads, num_tokens, head_dim)
+        values = values.repeat_interleave(self.group_size, dim=1)  # 形状: (b, num_heads, num_tokens, head_dim)
+        # たとえば、次元 1 に沿って repeat_interleave する前（クエリグループ）:
         #   [K1, K2]
-        # After repeat_interleave (each query group is repeated group_size times):
+        # repeat_interleave 後（各クエリグループが group_size 回繰り返される）:
         #   [K1, K1, K2, K2]
-        # If we used regular repeat instead of repeat_interleave, we'd get:
+        # repeat_interleave ではなく通常の repeat を使った場合は次のようになります:
         #   [K1, K2, K1, K2]
 
-        # Compute scaled dot-product attention (aka self-attention) with a causal mask
-        # Shape: (b, num_heads, num_tokens, num_tokens)
-        attn_scores = queries @ keys.transpose(2, 3)  # Dot product for each head
+        # 因果マスク付きのスケール付きドット積アテンション（自己アテンション）を計算する
+        # 形状: (b, num_heads, num_tokens, num_tokens)
+        attn_scores = queries @ keys.transpose(2, 3)  # 各ヘッドのドット積
 
-        # Use the mask to fill attention scores
+        # マスクを使ってアテンションスコアを埋める
         attn_scores = attn_scores.masked_fill(mask[:num_tokens, :num_tokens], -torch.inf)
 
         attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
         assert keys.shape[-1] == self.head_dim
 
-        # Shape: (b, num_tokens, num_heads, head_dim)
+        # 形状: (b, num_tokens, num_heads, head_dim)
         context_vec = (attn_weights @ values).transpose(1, 2)
 
-        # Combine heads, where self.d_out = self.num_heads * self.head_dim
+        # ヘッドを統合する。ここで self.d_out = self.num_heads * self.head_dim
         context_vec = context_vec.reshape(b, num_tokens, self.d_out)
-        context_vec = self.out_proj(context_vec)  # optional projection
+        context_vec = self.out_proj(context_vec)  # 任意の射影
 
         return context_vec
 
 
 # ==============================================================================
-# RoPE implementation summary
+# RoPE 実装のまとめ
 #
 #
-# There are two common styles to implement RoPE, which are
-# mathematically equivalent;
-# they mainly differ in how the rotation matrix pairs dimensions.
+# RoPE の実装には 2 つの一般的なスタイルがあり、数学的には等価です。
+# 主な違いは、回転行列が次元をどのようにペアにするかです。
 #
-# 1) Split-halves style (this repo, Hugging Face Transformers):
+# 1) 前半・後半分割方式（このリポジトリ、Hugging Face Transformers）:
 #
-#   For hidden dim d = 8 (example):
+#   隠れ次元 d = 8 の例:
 #
 #       [ x0   x1   x2   x3   x4   x5   x6   x7 ]
 #         │    │    │    │    │    │    │    │
 #         ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼
 #        cos  cos  cos  cos  sin  sin  sin  sin
 #
-#   Rotation matrix:
+#   回転行列:
 #
 #       [ cosθ   -sinθ    0      0   ... ]
 #       [ sinθ    cosθ    0      0   ... ]
@@ -230,40 +229,40 @@ class GroupedQueryAttention(nn.Module):
 #       [  0       0    sinθ    cosθ ... ]
 #        ...
 #
-#   Here, the embedding dims are split into two halves and then
-#   each one is rotated in blocks.
+#   ここでは、埋め込みの次元を前半と後半の 2 つに分割し、
+#   それぞれをブロック単位で回転させます。
 #
 #
-# 2) Interleaved (even/odd) style (original paper, Llama repo):
+# 2) インターリーブ（偶数/奇数）方式（原論文、Llama リポジトリ）:
 #
-#   For hidden dim d = 8 (example):
+#   隠れ次元 d = 8 の例:
 #
 #       [ x0   x1   x2   x3   x4   x5   x6   x7 ]
 #         │    │    │    │    │    │    │    │
 #         ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼
 #        cos  sin  cos  sin  cos  sin  cos  sin
 #
-#   Rotation matrix:
+#   回転行列:
 #       [ cosθ  -sinθ    0      0   ... ]
 #       [ sinθ   cosθ    0      0   ... ]
 #       [  0      0    cosθ   -sinθ ... ]
 #       [  0      0    sinθ    cosθ ... ]
 #        ...
 #
-#   Here, embedding dims are interleaved as even/odd cosine/sine pairs.
+#   ここでは、埋め込みの次元が偶数/奇数のコサイン・サインのペアとして
+#   交互に配置されます。
 #
-# Both layouts encode the same relative positions; the only difference is how
-# dimensions are paired.
+# どちらのレイアウトも同じ相対位置を表しており、違いは次元のペアの作り方だけです。
 # ==============================================================================
 
 
 def compute_rope_params(head_dim, theta_base=10_000, context_length=4096, freq_config=None, dtype=torch.float32):
     assert head_dim % 2 == 0, "Embedding dimension must be even"
 
-    # Compute the inverse frequencies
+    # 逆周波数を計算する
     inv_freq = 1.0 / (theta_base ** (torch.arange(0, head_dim, 2, dtype=dtype)[: (head_dim // 2)].float() / head_dim))
 
-    # Frequency adjustments
+    # 周波数の調整
     if freq_config is not None:
         low_freq_wavelen = freq_config["original_context_length"] / freq_config["low_freq_factor"]
         high_freq_wavelen = freq_config["original_context_length"] / freq_config["high_freq_factor"]
@@ -286,16 +285,16 @@ def compute_rope_params(head_dim, theta_base=10_000, context_length=4096, freq_c
         inv_freq_llama = torch.where(is_medium_freq, smoothed_inv_freq, inv_freq_llama)
         inv_freq = inv_freq_llama
 
-    # Generate position indices
+    # 位置インデックスを生成する
     positions = torch.arange(context_length, dtype=dtype)
 
-    # Compute the angles
-    angles = positions.unsqueeze(1) * inv_freq.unsqueeze(0)  # Shape: (context_length, head_dim // 2)
+    # 角度を計算する
+    angles = positions.unsqueeze(1) * inv_freq.unsqueeze(0)  # 形状: (context_length, head_dim // 2)
 
-    # Expand angles to match the head_dim
-    angles = torch.cat([angles, angles], dim=1)  # Shape: (context_length, head_dim)
+    # head_dim に合わせて角度を拡張する
+    angles = torch.cat([angles, angles], dim=1)  # 形状: (context_length, head_dim)
 
-    # Precompute sine and cosine
+    # 正弦と余弦を事前計算する
     cos = torch.cos(angles)
     sin = torch.sin(angles)
 
@@ -307,36 +306,36 @@ def apply_rope(x, cos, sin):
     batch_size, num_heads, seq_len, head_dim = x.shape
     assert head_dim % 2 == 0, "Head dimension must be even"
 
-    # Split x into first half and second half
-    x1 = x[..., : head_dim // 2]  # First half
-    x2 = x[..., head_dim // 2:]  # Second half
+    # x を前半と後半に分割する
+    x1 = x[..., : head_dim // 2]  # 前半
+    x2 = x[..., head_dim // 2:]  # 後半
 
-    # Adjust sin and cos shapes
-    cos = cos[:seq_len, :].unsqueeze(0).unsqueeze(0)  # Shape: (1, 1, seq_len, head_dim)
+    # sin と cos の形状を調整する
+    cos = cos[:seq_len, :].unsqueeze(0).unsqueeze(0)  # 形状: (1, 1, seq_len, head_dim)
     sin = sin[:seq_len, :].unsqueeze(0).unsqueeze(0)
 
-    # Apply the rotary transformation
+    # 回転変換を適用する
     rotated = torch.cat((-x2, x1), dim=-1)
     x_rotated = (x * cos) + (rotated * sin)
 
-    # It's ok to use lower-precision after applying cos and sin rotation
+    # cos と sin による回転を適用した後は低精度に戻しても問題ない
     return x_rotated.to(dtype=x.dtype)
 
 
 ##########################################
-# Tokenizer
+# トークナイザー
 ##########################################
 
 
 class Llama3Tokenizer:
-    """Thin wrapper around tiktoken that keeps track of Llama-3 special IDs."""
+    """tiktoken を薄くラップし、Llama-3 の特殊トークン ID を管理するクラス。"""
     def __init__(self, model_path):
         if not os.path.isfile(model_path):
             raise FileNotFoundError(model_path)
 
         mergeable = load_tiktoken_bpe(model_path)
 
-        # hard-coded from Meta's tokenizer.json
+        # Meta の tokenizer.json からハードコードした値
         self.special = {
             "<|begin_of_text|>": 128000,
             "<|end_of_text|>": 128001,
@@ -345,7 +344,7 @@ class Llama3Tokenizer:
             "<|eot_id|>": 128009,
         }
         self.special.update({f"<|reserved_{i}|>": 128002 + i
-                             for i in range(254)  # IDs 128002 through 128255
+                             for i in range(254)  # ID 128002 から 128255 まで
                              if 128002 + i not in self.special.values()})
 
         self.model = tiktoken.Encoding(
@@ -380,7 +379,7 @@ class ChatFormat:
         self.default_system = default_system
 
     def _header(self, role):
-        """Encode <|start_header_id|>role<|end_header_id|>\n\n"""
+        """<|start_header_id|>role<|end_header_id|>\n\n をエンコードする"""
         return (
             [self.tok.special["<|start_header_id|>"]]
             + self.tok.encode(role)
@@ -393,17 +392,17 @@ class ChatFormat:
 
         ids = [self.tok.special["<|begin_of_text|>"]]
 
-        # system
+        # システム
         ids += self._header("system")
         ids += self.tok.encode(sys_msg, allowed_special=allowed_special)
         ids += [self.tok.special["<|eot_id|>"]]
 
-        # user
+        # ユーザー
         ids += self._header("user")
         ids += self.tok.encode(user_message)
         ids += [self.tok.special["<|eot_id|>"]]
 
-        # assistant header (no content yet)
+        # アシスタントのヘッダー（内容はまだない）
         ids += self._header("assistant")
 
         return ids
@@ -413,26 +412,27 @@ class ChatFormat:
 
 
 def clean_text(text, header_end="assistant<|end_header_id|>\n\n"):
-    # Find the index of the first occurrence of "<|end_header_id|>"
+    # "<|end_header_id|>" が最初に現れる位置のインデックスを探す
     index = text.find(header_end)
 
     if index != -1:
-        # Return the substring starting after "<|end_header_id|>"
-        return text[index + len(header_end):].strip()  # Strip removes leading/trailing whitespace
+        # "<|end_header_id|>" の後から始まる部分文字列を返す
+        return text[index + len(header_end):].strip()  # strip で先頭と末尾の空白を削除する
     else:
-        # If the token is not found, return the original text
+        # トークンが見つからない場合は元のテキストを返す
         return text
 
 
 ######################################################################
-# Llama 3 fast (alternative code geared towards efficiency)
+# Llama 3 高速版（効率重視の代替コード）
 ######################################################################
 
 class GroupedQueryAttentionFast(nn.Module):
     """
-    Drop-in replacement for GroupedQueryAttention but using PyTorch's
-    scaled_dot_product_attention, which uses FlashAttention if run
-    on an Ampere GPU (like A100) or newer and uses float16/bfloat16 or lower.
+    GroupedQueryAttention のドロップイン置換版。PyTorch の
+    scaled_dot_product_attention を使用しており、Ampere 以降の GPU
+    （A100 など）で float16/bfloat16 以下の精度で実行した場合は
+    FlashAttention を利用する。
     """
     def __init__(self, d_in, d_out, num_heads, num_kv_groups, dtype=None):
         super().__init__()
@@ -453,34 +453,34 @@ class GroupedQueryAttentionFast(nn.Module):
     def forward(self, x, cos, sin):
         b, num_tokens, _ = x.shape
 
-        # Project to queries, keys, values
+        # クエリ、キー、バリューに射影する
         q = self.W_query(x).view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
         k = self.W_key(x).view(b, num_tokens, self.num_kv_groups, self.head_dim).transpose(1, 2)
         v = self.W_value(x).view(b, num_tokens, self.num_kv_groups, self.head_dim).transpose(1, 2)
 
-        # Apply Rotary Positional Embedding
+        # 回転位置埋め込み（Rotary Positional Embedding）を適用する
         q = apply_rope(q, cos, sin)
         k = apply_rope(k, cos, sin)
 
-        # Expand key/value groups to full head count
+        # キー・バリューのグループをヘッド数まで拡張する
         k = k.repeat_interleave(self.group_size, dim=1)
         v = v.repeat_interleave(self.group_size, dim=1)
 
-        # Efficient scaled dot-product attention
+        # 効率的なスケール付きドット積アテンション
         attn_output = torch.nn.functional.scaled_dot_product_attention(
             q, k, v,
-            is_causal=True  # Enables Flash/FlexAttention kernels
+            is_causal=True  # Flash/FlexAttention カーネルを有効にする
         )
 
-        # Combine heads and project
+        # ヘッドを統合して射影する
         attn_output = attn_output.transpose(1, 2).reshape(b, num_tokens, self.d_out)
         return self.out_proj(attn_output)
 
 
 class TransformerBlockFast(nn.Module):
     """
-    Same as original TransformerBlock but uses
-    GroupedQueryAttentionFast instead of GroupedQueryAttention.
+    元の TransformerBlock と同じだが、GroupedQueryAttention の代わりに
+    GroupedQueryAttentionFast を使用する。
     """
     def __init__(self, cfg):
         super().__init__()
@@ -496,34 +496,34 @@ class TransformerBlockFast(nn.Module):
         self.norm2 = nn.RMSNorm(cfg["emb_dim"], eps=1e-5, dtype=cfg["dtype"])
 
     def forward(self, x, cos, sin):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
-        x = self.att(x, cos, sin)  # Shape [batch_size, num_tokens, emb_size]
-        x = x + shortcut  # Add the original input back
+        x = self.att(x, cos, sin)  # 形状 [batch_size, num_tokens, emb_size]
+        x = x + shortcut  # 元の入力を足し戻す
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         x = self.ff(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
         return x
 
 
 class Llama3ModelFast(nn.Module):
     """
-    Same as original Llama3Model but uses TransformerBlockFast
-    instead of TransformerBlock, which in turn uses
-    GroupedQueryAttentionFast instead of GroupedQueryAttention.
+    元の Llama3Model と同じだが、TransformerBlock の代わりに
+    TransformerBlockFast を使用し、さらにその内部では
+    GroupedQueryAttention の代わりに GroupedQueryAttentionFast を使用する。
     """
     def __init__(self, cfg):
         super().__init__()
 
-        # Main model parameters
+        # モデルの主要パラメーター
         self.tok_emb = nn.Embedding(cfg["vocab_size"], cfg["emb_dim"], dtype=cfg["dtype"])
 
-        self.trf_blocks = nn.ModuleList(  # ModuleList since Sequential can only accept one input, and we need `x, cos, sin`
+        self.trf_blocks = nn.ModuleList(  # Sequential は 1 つの入力しか受け取れないが、`x, cos, sin` が必要なため ModuleList を使う
             [TransformerBlockFast(cfg) for _ in range(cfg["n_layers"])]
         )
 
@@ -570,7 +570,7 @@ def load_weights_into_llama(model, param_config, params):
 
     for l in range(param_config["n_layers"]):
 
-        # Load attention weights
+        # アテンションの重みを読み込む
         model.trf_blocks[l].att.W_query.weight = assign(
             model.trf_blocks[l].att.W_query.weight,
             params[f"model.layers.{l}.self_attn.q_proj.weight"],
@@ -597,7 +597,7 @@ def load_weights_into_llama(model, param_config, params):
             f"model.layers.{l}.input_layernorm.weight"
         )
 
-        # Load FeedForward weights
+        # フィードフォワードの重みを読み込む
         model.trf_blocks[l].ff.fc1.weight = assign(
             model.trf_blocks[l].ff.fc1.weight,
             params[f"model.layers.{l}.mlp.gate_proj.weight"],
@@ -619,7 +619,7 @@ def load_weights_into_llama(model, param_config, params):
             f"model.layers.{l}.post_attention_layernorm.weight"
         )
 
-    # Load output layer weights
+    # 出力層の重みを読み込む
     model.final_norm.weight = assign(model.final_norm.weight, params["model.norm.weight"], "model.norm.weight")
 
     if "lm_head.weight" in params.keys():

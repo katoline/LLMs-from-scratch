@@ -7,7 +7,7 @@ import tiktoken
 import torch
 import chainlit
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順は次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch04 import GPTModel
 from llms_from_scratch.ch05 import (
@@ -23,18 +23,18 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def get_model_and_tokenizer():
     """
-    Code to load a GPT-2 model with pretrained weights from OpenAI.
-    The code is similar to chapter 5.
-    The model will be downloaded automatically if it doesn't exist in the current folder, yet.
+    OpenAI が公開している事前学習済みの重みを使って GPT-2 モデルを読み込むコード。
+    第 5 章のコードと同様の構成。
+    現在のフォルダーにモデルがまだ存在しない場合は、自動的にダウンロードされる。
     """
 
-    CHOOSE_MODEL = "gpt2-small (124M)"  # Optionally replace with another model from the model_configs dir below
+    CHOOSE_MODEL = "gpt2-small (124M)"  # 必要に応じて、下の model_configs にある別のモデルに置き換える
 
     BASE_CONFIG = {
-        "vocab_size": 50257,     # Vocabulary size
-        "context_length": 1024,  # Context length
-        "drop_rate": 0.0,        # Dropout rate
-        "qkv_bias": True         # Query-key-value bias
+        "vocab_size": 50257,     # 語彙サイズ
+        "context_length": 1024,  # コンテキスト長
+        "drop_rate": 0.0,        # ドロップアウト率
+        "qkv_bias": True         # クエリ・キー・バリューのバイアス
     }
 
     model_configs = {
@@ -60,18 +60,18 @@ def get_model_and_tokenizer():
     return tokenizer, gpt, BASE_CONFIG
 
 
-# Obtain the necessary tokenizer and model files for the chainlit function below
+# 下の chainlit 関数で必要なトークナイザーとモデルファイルを取得する
 tokenizer, model, model_config = get_model_and_tokenizer()
 
 
 @chainlit.on_message
 async def main(message: chainlit.Message):
     """
-    The main Chainlit function.
+    Chainlit のメイン関数。
     """
-    token_ids = generate(  # function uses `with torch.no_grad()` internally already
+    token_ids = generate(  # この関数は内部で既に `with torch.no_grad()` を使っている
         model=model,
-        idx=text_to_token_ids(message.content, tokenizer).to(device),  # The user text is provided via as `message.content`
+        idx=text_to_token_ids(message.content, tokenizer).to(device),  # ユーザーのテキストは `message.content` として渡される
         max_new_tokens=50,
         context_size=model_config["context_length"],
         top_k=1,
@@ -81,5 +81,5 @@ async def main(message: chainlit.Message):
     text = token_ids_to_text(token_ids, tokenizer)
 
     await chainlit.Message(
-        content=f"{text}",  # This returns the model response to the interface
+        content=f"{text}",  # モデルの応答をインターフェースに返す
     ).send()

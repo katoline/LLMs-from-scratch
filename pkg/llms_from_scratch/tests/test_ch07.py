@@ -19,20 +19,20 @@ import tiktoken
 def test_instruction_finetune(tmp_path):
 
     #######################################
-    # Download and prepare dataset
+    # データセットをダウンロードして準備する
     #######################################
     file_path = tmp_path / "instruction-data.json"
     url = "https://raw.githubusercontent.com/rasbt/LLMs-from-scratch/main/ch07/01_main-chapter-code/instruction-data.json"
     data = download_and_load_file(file_path, url)
 
-    train_portion = int(len(data) * 0.85)  # 85% for training
-    test_portion = int(len(data) * 0.1)    # 10% for testing
+    train_portion = int(len(data) * 0.85)  # 85% を学習用に使用
+    test_portion = int(len(data) * 0.1)    # 10% をテスト用に使用
 
     train_data = data[:train_portion]
     test_data = data[train_portion:train_portion + test_portion]
     val_data = data[train_portion + test_portion:]
 
-    # Use very small subset for testing purposes
+    # テスト用にごく小さなサブセットを使用する
     train_data = train_data[:15]
     val_data = val_data[:15]
     test_data = test_data[:15]
@@ -68,10 +68,10 @@ def test_instruction_finetune(tmp_path):
     )
 
     #######################################
-    # Load pretrained model
+    # 事前学習済みモデルを読み込む
     #######################################
 
-    # Small GPT model for testing purposes
+    # テスト用の小さな GPT モデル
     BASE_CONFIG = {
         "vocab_size": 50257,
         "context_length": 120,
@@ -90,7 +90,7 @@ def test_instruction_finetune(tmp_path):
     print(50*"-")
 
     #######################################
-    # Finetuning the model
+    # モデルをファインチューニングする
     #######################################
 
     num_epochs = 10

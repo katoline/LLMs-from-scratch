@@ -155,8 +155,8 @@ def test_estimator_total_matches_measured_model_cache():
     (8, "37.58 GB", "16.11 GB", "2.33x"),
 ])
 def test_cli_uses_kv_head_count(n_kv_groups, total_gqa, total_sharing, ratio):
-    # Cover MQA, grouped attention, and MHA-equivalent KV heads through the
-    # CLI, where the incorrect n_heads // n_kv_groups conversion occurred.
+    # 誤った n_heads // n_kv_groups の換算が発生していた CLI を通して、
+    # MQA、グループ化アテンション、MHA 相当の KV ヘッドを検証する。
     result = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("memory_estimator_kv_sharing.py")),
          "--context_length", "131072", "--emb_dim", "2048", "--n_heads", "8",

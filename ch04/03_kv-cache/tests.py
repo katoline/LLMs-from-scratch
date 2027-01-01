@@ -1,4 +1,4 @@
-# Code to test the GPT model implementation against the KV cache variants
+# GPT モデルの基本実装と KV キャッシュを使った各実装の結果を比較してテストするコード
 
 import pytest
 import torch
@@ -21,7 +21,7 @@ GPT_CONFIG_124M = {
     "n_layers": 12,
     "drop_rate": 0.1,
     "qkv_bias": False,
-    "kv_window_size": 1024  # NEW: KV cache window size
+    "kv_window_size": 1024  # NEW: KV キャッシュのウィンドウサイズ
 }
 
 
@@ -112,22 +112,22 @@ def test_gpt_model_equivalence_cached(ModelClass):
 
 def test_context_overflow_bug():
     """
-    Test that demonstrates the ptr_current_pos overflow bug.
+    ptr_current_pos がオーバーフローするバグを示すテスト。
 
-    In old implementation:
-    - context_length = 10 (positions 0-9 available)
-    - We try to generate 15 tokens total (5 input + 10 generated)
-    - At token 11 (position 10), it crashes trying to access pos_emb[10]
+    旧実装では:
+    - context_length = 10（位置 0〜9 が利用可能）
+    - 合計 15 トークン（入力 5 + 生成 10）を生成しようとする
+    - 11 個目のトークン（位置 10）で pos_emb[10] にアクセスしようとしてクラッシュする
     """
     GPT_CONFIG_SMALL = {
         "vocab_size": 50257,
-        "context_length": 10,  # Very small context
+        "context_length": 10,  # きわめて短いコンテキスト
         "emb_dim": 768,
         "n_heads": 12,
         "n_layers": 12,
         "drop_rate": 0.1,
         "qkv_bias": False,
-        "kv_window_size": 20  # Larger than context_length
+        "kv_window_size": 20  # context_length より大きい値
     }
 
     torch.manual_seed(123)
@@ -135,7 +135,7 @@ def test_context_overflow_bug():
     model = GPTModelKV2(GPT_CONFIG_SMALL).to(device)
     model.eval()
 
-    # 5 input tokens
+    # 入力 5 トークン
     input_tokens = torch.randint(0, 50257, (1, 5), device=device)
 
     generate_text_simple_cachedKV2(
@@ -149,12 +149,12 @@ def test_context_overflow_bug():
 
 def test_prefill_chunking_basic():
     """
-    Test that prefill correctly chunks input when input_length > kv_window_size.
+    input_length が kv_window_size を超えるとき、prefill が入力を正しく分割することを確認するテスト。
 
-    Setup:
+    設定:
     - kv_window_size = 4
     - input_length = 10
-    - Should process in 3 chunks: [0:4], [4:8], [8:10]
+    - [0:4]、[4:8]、[8:10] の 3 つのチャンクに分けて処理されるはず
     """
     config = {
         "vocab_size": 50257,
@@ -164,17 +164,17 @@ def test_prefill_chunking_basic():
         "n_layers": 12,
         "drop_rate": 0.1,
         "qkv_bias": False,
-        "kv_window_size": 4  # Small window to force chunking
+        "kv_window_size": 4  # 分割を強制するための小さなウィンドウ
     }
 
     torch.manual_seed(123)
     model = GPTModelKV2(config).to(device)
     model.eval()
 
-    # 10 input tokens (> kv_window_size of 4)
+    # 入力 10 トークン（kv_window_size の 4 より大きい）
     input_tokens = torch.randint(0, 50257, (1, 10), device=device)
 
-    # Should successfully process all input in chunks
+    # 入力全体をチャンクに分けて処理できるはず
     token_ids = generate_text_simple_cachedKV2(
         model=model,
         idx=input_tokens,
@@ -182,19 +182,19 @@ def test_prefill_chunking_basic():
         use_cache=True
     )
 
-    # Should have 10 input + 2 generated = 12 total
+    # 入力 10 + 生成 2 = 合計 12 になるはず
     assert token_ids.shape[1] == 12, f"Expected 12 tokens, got {token_ids.shape[1]}"
 
-    # First 10 tokens should match input
+    # 先頭 10 トークンは入力と一致するはず
     assert torch.equal(token_ids[:, :10], input_tokens), "Input tokens should be preserved"
 
 def test_full_context_prompt_generates_last_token():
     """
-    Test that the last position of the context window is still used.
+    コンテキストウィンドウの最後の位置も使われることを確認するテスト。
 
-    The token predicted from the final position is not fed back into
-    the model, so a prompt that fills the whole context can still
-    produce one new token, and a prompt one token shorter can produce two.
+    最終位置から予測されたトークンはモデルに戻されないため、
+    コンテキストを埋め尽くすプロンプトでも新しいトークンを 1 つ生成でき、
+    1 トークン短いプロンプトなら 2 つ生成できる。
     """
     config = {
         "vocab_size": 50,
@@ -233,10 +233,10 @@ def test_full_context_prompt_generates_last_token():
 
 def test_cached_generation_bfloat16():
     """
-    Test that the preallocated KV cache follows the dtype of the model.
+    事前に確保する KV キャッシュがモデルの dtype に従うことを確認するテスト。
 
-    The cache used to be created in the default float32, so generating
-    with a bfloat16 model failed in the attention matmul.
+    以前はキャッシュが既定の float32 で作られていたため、
+    bfloat16 のモデルで生成するとアテンションの行列積で失敗していた。
     """
     config = {
         "vocab_size": 50,

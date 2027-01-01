@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 #
-# A minimal instruction finetuning file based on the code in chapter 7
+# 第 7 章のコードを基にした、最小限の指示ファインチューニング用ファイル
 
 from functools import partial
 from importlib.metadata import version
@@ -19,7 +19,7 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
-# Import from local files in this folder
+# このフォルダー内のローカルファイルからインポートする
 from gpt_download import download_and_load_gpt2
 from previous_chapters import (
     calc_loss_loader,
@@ -36,7 +36,7 @@ class InstructionDataset(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
 
-        # Pre-tokenize texts
+        # テキストを事前にトークン化する
         self.encoded_texts = []
         for entry in data:
             instruction_plus_input = format_input(entry)
@@ -60,28 +60,28 @@ def custom_collate_fn(
     allowed_max_length=None,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
+    # バッチ内で最長の系列を探す
     batch_max_length = max(len(item)+1 for item in batch)
 
-    # Pad and prepare inputs and targets
+    # 入力とターゲットをパディングして準備する
     inputs_lst, targets_lst = [], []
 
     for item in batch:
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to max_length
+        # 系列を max_length までパディングする
         padded = new_item + [pad_token_id] * (batch_max_length - len(new_item))
-        inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
-        targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
+        inputs = torch.tensor(padded[:-1])  # 入力を得るため最後のトークンを切り捨てる
+        targets = torch.tensor(padded[1:])  # ターゲットを 1 つ右にずらす
 
-        # New: Replace all but the first padding tokens in targets by ignore_index
+        # 新規: ターゲット内の最初以外のパディングトークンを ignore_index に置き換える
         mask = targets == pad_token_id
         indices = torch.nonzero(mask).squeeze()
         if indices.numel() > 1:
             targets[indices[1:]] = ignore_index
 
-        # New: Optionally truncate to maximum sequence length
+        # 新規: オプションで最大系列長まで切り詰める
         if allowed_max_length is not None:
             inputs = inputs[:allowed_max_length]
             targets = targets[:allowed_max_length]
@@ -89,7 +89,7 @@ def custom_collate_fn(
         inputs_lst.append(inputs)
         targets_lst.append(targets)
 
-    # Convert list of inputs and targets to tensors and transfer to target device
+    # 入力とターゲットのリストをテンソルに変換し、対象デバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
 
@@ -125,19 +125,19 @@ def format_input(entry):
 def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
     fig, ax1 = plt.subplots(figsize=(12, 6))
 
-    # Plot training and validation loss against epochs
+    # エポックに対する学習損失と検証損失をプロットする
     ax1.plot(epochs_seen, train_losses, label="Training loss")
     ax1.plot(epochs_seen, val_losses, linestyle="-.", label="Validation loss")
     ax1.set_xlabel("Epochs")
     ax1.set_ylabel("Loss")
     ax1.legend(loc="upper right")
 
-    # Create a second x-axis for tokens seen
-    ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-    ax2.plot(tokens_seen, train_losses, alpha=0)  # Invisible plot for aligning ticks
+    # 処理済みトークン数用の第 2 の x 軸を作成する
+    ax2 = ax1.twiny()  # 同じ y 軸を共有する第 2 の x 軸を作成する
+    ax2.plot(tokens_seen, train_losses, alpha=0)  # 目盛りを揃えるための不可視のプロット
     ax2.set_xlabel("Tokens seen")
 
-    fig.tight_layout()  # Adjust layout to make room
+    fig.tight_layout()  # 余白を確保するためレイアウトを調整する
     plot_name = "loss-plot-standalone.pdf"
     print(f"Plot saved as {plot_name}")
     plt.savefig(plot_name)
@@ -146,35 +146,35 @@ def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
 
 def main(test_mode=False):
     #######################################
-    # Print package versions
+    # パッケージのバージョンを表示する
     #######################################
     print()
     pkgs = [
-        "matplotlib",  # Plotting library
-        "tiktoken",    # Tokenizer
-        "torch",       # Deep learning library
-        "tqdm",        # Progress bar
-        "tensorflow",  # For OpenAI's pretrained weights
+        "matplotlib",  # プロット用ライブラリ
+        "tiktoken",    # トークナイザー
+        "torch",       # 深層学習ライブラリ
+        "tqdm",        # 進捗バー
+        "tensorflow",  # OpenAI の事前学習済み重み用
     ]
     for p in pkgs:
         print(f"{p} version: {version(p)}")
     print(50*"-")
 
     #######################################
-    # Download and prepare dataset
+    # データセットをダウンロードして準備する
     #######################################
     file_path = "instruction-data.json"
     url = "https://raw.githubusercontent.com/rasbt/LLMs-from-scratch/main/ch07/01_main-chapter-code/instruction-data.json"
     data = download_and_load_file(file_path, url)
 
-    train_portion = int(len(data) * 0.85)  # 85% for training
-    test_portion = int(len(data) * 0.1)    # 10% for testing
+    train_portion = int(len(data) * 0.85)  # 85% を学習用にする
+    test_portion = int(len(data) * 0.1)    # 10% をテスト用にする
 
     train_data = data[:train_portion]
     test_data = data[train_portion:train_portion + test_portion]
     val_data = data[train_portion + test_portion:]
 
-    # Use very small subset for testing purposes
+    # テスト目的でごく小さなサブセットを使う
     if test_mode:
         train_data = train_data[:10]
         val_data = val_data[:10]
@@ -218,10 +218,10 @@ def main(test_mode=False):
     )
 
     #######################################
-    # Load pretrained model
+    # 事前学習済みモデルを読み込む
     #######################################
 
-    # Small GPT model for testing purposes
+    # テスト目的の小さな GPT モデル
     if args.test_mode:
         BASE_CONFIG = {
             "vocab_size": 50257,
@@ -237,13 +237,13 @@ def main(test_mode=False):
         device = "cpu"
         CHOOSE_MODEL = "Small test model"
 
-    # Code as it is used in the main chapter
+    # メイン章で使われている通りのコード
     else:
         BASE_CONFIG = {
-            "vocab_size": 50257,     # Vocabulary size
-            "context_length": 1024,  # Context length
-            "drop_rate": 0.0,        # Dropout rate
-            "qkv_bias": True         # Query-key-value bias
+            "vocab_size": 50257,     # 語彙サイズ
+            "context_length": 1024,  # コンテキスト長
+            "drop_rate": 0.0,        # ドロップアウト率
+            "qkv_bias": True         # クエリ・キー・バリューのバイアス
         }
 
         model_configs = {
@@ -269,7 +269,7 @@ def main(test_mode=False):
     print(50*"-")
 
     #######################################
-    # Finetuning the model
+    # モデルをファインチューニングする
     #######################################
     print("Initial losses")
     with torch.no_grad():
@@ -300,7 +300,7 @@ def main(test_mode=False):
     print(50*"-")
 
     #######################################
-    # Saving results
+    # 結果を保存する
     #######################################
     print("Generating responses")
     model.eval()
@@ -322,7 +322,7 @@ def main(test_mode=False):
 
     test_data_path = "instruction-data-with-response-standalone.json"
     with open(test_data_path, "w") as file:
-        json.dump(test_data, file, indent=4)  # "indent" for pretty-printing
+        json.dump(test_data, file, indent=4)  # "indent" は見やすく整形するため
     print(f"Responses saved as {test_data_path}")
 
     file_name = f"{re.sub(r'[ ()]', '', CHOOSE_MODEL) }-sft-standalone.pth"

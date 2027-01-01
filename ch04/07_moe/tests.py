@@ -35,8 +35,8 @@ def test_moe_forward_matches_naive_per_token_reference():
     with torch.no_grad():
         out = moe(x)
 
-        # Naive per-token reference: each token is routed to its top-k
-        # experts and the expert outputs are combined with the gate probs
+        # 単純なトークンごとの参照実装: 各トークンを上位 k 個の
+        # エキスパートにルーティングし、ゲートの確率で各エキスパートの出力を合成する
         scores = moe.gate(x)
         topk_scores, topk_idx = torch.topk(scores, cfg["num_experts_per_tok"], dim=-1)
         probs = torch.softmax(topk_scores, dim=-1)
@@ -118,8 +118,8 @@ def test_estimator_rejects_invalid_top_k(top_k):
     assert "must be between 1 and --num_experts (4)" in result.stderr
 
 
-# Independent counts for emb_dim=96, hidden_dim=48, and four experts.
-# Matching the dense budget gives a rounded per-expert hidden dimension of 12.
+# emb_dim=96、hidden_dim=48、4 エキスパートの場合の独立したパラメータ数。
+# 密な FFN と同じ予算に合わせると、エキスパートあたりの隠れ次元は 12 に丸められる。
 PARAM_COUNTS = [
     ("gelu", False, 9216, 37248),
     ("gelu", True, 2304, 9600),
@@ -142,8 +142,8 @@ def test_estimator_active_params_match_selected_experts(ffn_type, match_dense, p
         line = next(l for l in out.splitlines() if l.startswith(label))
         return int(line.split(":")[1].split("(")[0].strip().replace(",", ""))
 
-    # Every token uses the router and exactly top_k experts, even when all
-    # experts are selected. An upper-bound check alone would allow zero counts.
+    # すべてのトークンがルーターとちょうど top_k 個のエキスパートを使う（すべての
+    # エキスパートが選ばれる場合も含む）。上限チェックだけでは 0 件を見逃す。
     assert value_after("MoE ACTIVE/Token") == 384 + top_k * per_expert_params
     assert value_after("MoE TOTAL params") == total_params
     if top_k == 4:
@@ -182,9 +182,9 @@ def test_plot_helper_rejects_invalid_top_k(plot_module, top_k):
 
 
 @pytest.mark.parametrize("top_k,expected_experts", [
-    (2, [2, 4, 8, 16]),  # Default routing count.
-    (3, [4, 8, 16]),  # The requested count need not occur in the sweep grid.
-    (8, [8, 16]),  # README example.
+    (2, [2, 4, 8, 16]),  # デフォルトのルーティング数。
+    (3, [4, 8, 16]),  # 要求した数がスイープの候補に含まれるとは限らない。
+    (8, [8, 16]),  # README の例。
 ])
 def test_plot_keeps_top_k_fixed(plot_module, tmp_path, top_k, expected_experts):
     plot_module.plot_active_params_vs_experts(
@@ -192,7 +192,7 @@ def test_plot_keeps_top_k_fixed(plot_module, tmp_path, top_k, expected_experts):
         save_path=tmp_path / "moe.png",
     )
     ax = plot_module.plt.gca()
-    # Check the actual plotted points, so the sweep cannot silently reduce k.
+    # 実際にプロットされた点を確認し、スイープで k が黙って減らないようにする。
     assert list(ax.lines[0].get_xdata()) == expected_experts
     assert list(ax.lines[1].get_xdata()) == expected_experts
 

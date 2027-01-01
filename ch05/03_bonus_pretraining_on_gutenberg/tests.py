@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# File for internal use (unit tests)
+# 内部利用向けのファイル（単体テスト）
 
 from pathlib import Path
 import os
@@ -47,7 +47,7 @@ def test_checkpoints_follow_save_ckpt_freq(tmp_path):
 
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    # In debug mode this input takes exactly 60 updates, ending on a checkpoint.
+    # デバッグモードでは、この入力はちょうど 60 回の更新となり、チェックポイントで終了する。
     (data_dir / "repeated_sequence.txt").write_text("a b c d" * 900, encoding="utf-8")
 
     script = Path(__file__).with_name("pretraining_simple.py")

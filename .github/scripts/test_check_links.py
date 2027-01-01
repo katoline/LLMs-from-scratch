@@ -1,4 +1,4 @@
-"""Tests for the repository-local hyperlink checker."""
+"""リポジトリ内のハイパーリンクチェッカー用のテスト。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from check_links import is_ignored, links_from_file, local_link_error
 
 
 class LinkExtractionTests(unittest.TestCase):
-    """Ensure the checker covers the repository's documentation formats."""
+    """チェッカーがリポジトリのドキュメント形式を網羅していることを確認する。"""
 
     def test_markdown_links_and_images_are_collected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -65,7 +65,7 @@ class LinkExtractionTests(unittest.TestCase):
 
 
 class LinkValidationTests(unittest.TestCase):
-    """Ensure local validation and configured exclusions remain reliable."""
+    """ローカル検証と設定された除外が引き続き信頼できることを確認する。"""
 
     def test_local_link_accepts_query_and_fragment(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

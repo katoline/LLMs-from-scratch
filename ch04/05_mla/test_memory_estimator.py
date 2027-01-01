@@ -17,7 +17,7 @@ def load_module(path, name):
 
 
 def measured_gqa_cache_bytes(emb_dim, n_heads, n_kv_groups, context_length, batch=1):
-    """Actual KV-cache bytes of the repo's GroupedQueryAttention in bf16."""
+    """このリポジトリの GroupedQueryAttention を bf16 で実行したときの実際の KV キャッシュのバイト数。"""
     gqa = load_module(GQA_MODULE_PATH, "gpt_with_kv_gqa")
     att = gqa.GroupedQueryAttention(
         d_in=emb_dim, d_out=emb_dim, dropout=0.0,
@@ -41,7 +41,7 @@ def test_estimator_total_matches_measured_model_cache():
         context_length=context_length,
         emb_dim=emb_dim,
         n_heads=n_heads,
-        n_kv_heads=n_kv_groups,  # n_kv_groups is the number of key-value heads
+        n_kv_heads=n_kv_groups,  # n_kv_groups はキー・バリューのヘッド数
         n_layers=n_layers,
         bytes_per_elem=2,  # bf16
     )
@@ -62,7 +62,7 @@ def test_cli_reports_n_kv_groups_as_kv_heads():
         capture_output=True, text=True, check=True,
     ).stdout
 
-    # n_kv_groups is the number of key-value heads, so MHA (6 heads)
-    # uses exactly 6/3 = 2x the GQA cache
+    # n_kv_groups はキー・バリューのヘッド数なので、MHA（6 ヘッド）は
+    # GQA キャッシュのちょうど 6/3 = 2 倍を使う
     assert "GQA n_kv_heads   : 3" in out
     assert "Ratio (MHA / GQA)   : 2.00x" in out
