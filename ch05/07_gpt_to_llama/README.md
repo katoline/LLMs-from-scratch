@@ -1,34 +1,34 @@
-# Converting GPT to Llama
+# GPT を Llama に変換する
 
 
 
-This folder contains code for converting the GPT implementation from chapter 4 and 5 to Meta AI's Llama architecture in the following recommended reading order:
+このフォルダーには、第4章と第5章の GPT 実装を Meta AI の Llama アーキテクチャーに変換するためのコードが含まれています。以下の順番で読むことをおすすめします:
 
-- [converting-gpt-to-llama2.ipynb](converting-gpt-to-llama2.ipynb): contains code to convert GPT to Llama 2 7B step by step and loads pretrained weights from Meta AI
-- [converting-llama2-to-llama3.ipynb](converting-llama2-to-llama3.ipynb): contains code to convert the Llama 2 model to Llama 3, Llama 3.1, and Llama 3.2
-- [standalone-llama32.ipynb](standalone-llama32.ipynb): a standalone notebook implementing Llama 3.2
+- [converting-gpt-to-llama2.ipynb](converting-gpt-to-llama2.ipynb): GPT を Llama 2 7B に段階的に変換し、Meta AI の事前学習済みの重みを読み込むコードが含まれています
+- [converting-llama2-to-llama3.ipynb](converting-llama2-to-llama3.ipynb): Llama 2 モデルを Llama 3、Llama 3.1、Llama 3.2 に変換するコードが含まれています
+- [standalone-llama32.ipynb](standalone-llama32.ipynb): Llama 3.2 を単体で実装したノートブックです
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/gpt-to-llama/gpt-and-all-llamas.webp">
 
 
 &nbsp;
-### Using Llama 3.2 via the `llms-from-scratch` package
+### `llms-from-scratch` パッケージで Llama 3.2 を使う
 
-For an easy way to use the Llama 3.2 1B and 3B models, you can also use the `llms-from-scratch` PyPI package based on the source code in this repository at [pkg/llms_from_scratch](../../pkg/llms_from_scratch).
+Llama 3.2 1B モデルと 3B モデルを手軽に使いたい場合は、このリポジトリのソースコードをもとにした [pkg/llms_from_scratch](../../pkg/llms_from_scratch) の `llms-from-scratch` PyPI パッケージも利用できます。
 
 &nbsp;
-#### 1) Installation
+#### 1) インストール
 
 ```bash
 pip install "llms-from-scratch>=1.0.20,<2.0" blobfile
 ```
 
-(Note that `blobfile` is needed to load the tokenizer.)
+（トークナイザーを読み込むには `blobfile` が必要です。）
 
 &nbsp;
-#### 2) Model and text generation settings
+#### 2) モデルとテキスト生成の設定
 
-Specify which model to use:
+使用するモデルを指定します:
 
 ```python
 MODEL_FILE = "llama3.2-1B-instruct.pth"
@@ -37,10 +37,10 @@ MODEL_FILE = "llama3.2-1B-instruct.pth"
 # MODEL_FILE = "llama3.2-3B-base.pth"
 ```
 
-Basic text generation settings that can be defined by the user. Note that the recommended 8192-token context size requires approximately 3 GB of VRAM for the text generation example.
+ユーザーが定義できるテキスト生成の基本設定です。推奨される 8192 トークンのコンテキストサイズ（context size）を使うには、このテキスト生成の例で約 3 GB の VRAM が必要になることに注意してください。
 
 ```python
-# Text generation settings
+# テキスト生成の設定
 if "instruct" in MODEL_FILE:
     PROMPT = "What do llamas eat?"
 else:
@@ -52,9 +52,9 @@ TOP_K = 1
 ```
 
 &nbsp;
-#### 3) Weight download and loading
+#### 3) 重みのダウンロードと読み込み
 
-This automatically downloads the weight file based on the model choice above:
+次のコードは、上で選んだモデルに応じて重みファイルを自動的にダウンロードします:
 
 ```python
 import os
@@ -72,7 +72,7 @@ if not os.path.exists(MODEL_FILE):
     print(f"Downloaded to {MODEL_FILE}")
 ```
 
-The model weights are then loaded as follows:
+次に、モデルの重みを次のように読み込みます:
 
 ```python
 import torch
@@ -97,9 +97,9 @@ model.to(device)
 ```
 
 &nbsp;
-#### 4) Initialize tokenizer
+#### 4) トークナイザーの初期化
 
-The following code downloads and initializes the tokenizer:
+次のコードはトークナイザーをダウンロードして初期化します:
 
 ```python
 from llms_from_scratch.llama3 import Llama3Tokenizer, ChatFormat, clean_text
@@ -119,9 +119,9 @@ if "instruct" in MODEL_FILE:
 ```
 
 &nbsp;
-#### 5) Generating text
+#### 5) テキストの生成
 
-Lastly, we can generate text via the following code:
+最後に、次のコードでテキストを生成できます:
 
 ```python
 import time
@@ -162,7 +162,7 @@ if "instruct" in MODEL_FILE:
 print("\n\nOutput text:\n\n", output_text)
 ```
 
-When using the Llama 3.2 1B Instruct model, the output should look similar to the one shown below:
+Llama 3.2 1B Instruct モデルを使うと、次のような出力が得られます:
 
 ```
 Time: 3.17 sec
@@ -183,49 +183,50 @@ It's worth noting that the specific diet of llamas can vary depending on factors
 ```
 
 &nbsp;
-#### Pro tip 1: speed up inference with FlashAttention
+#### ヒント 1: FlashAttention で推論（inference）を高速化する
 
-Instead of using `Llama3Model`, you can use `Llama3ModelFast` as a drop-in replacement. For more information, I encourage you to inspect the [pkg/llms_from_scratch/llama3.py](../../pkg/llms_from_scratch/llama3.py) code.
+`Llama3Model` の代わりに、`Llama3ModelFast` をドロップイン代替（drop-in replacement）として使えます。詳しくは、[pkg/llms_from_scratch/llama3.py](../../pkg/llms_from_scratch/llama3.py) のコードを確認することをおすすめします。
 
-The `Llama3ModelFast` replaces my from-scratch scaled dot-product code in the `GroupedQueryAttention` module with PyTorch's `scaled_dot_product` function, which uses `FlashAttention` on Ampere GPUs or newer.
+`Llama3ModelFast` は、`GroupedQueryAttention` モジュール内のゼロから実装したスケール付きドット積（scaled dot-product）のコードを、PyTorch の `scaled_dot_product` 関数に置き換えたものです。この関数は、Ampere 世代以降の GPU で `FlashAttention` を使用します。
 
-The following table shows a performance comparison on an A100:
+次の表は、A100 での性能を比較したものです:
 
-|                 | Tokens/sec | Memory  |
+|                 | トークン/秒 | メモリ |
 | --------------- | ---------- | ------- |
 | Llama3Model     | 42         | 2.91 GB |
 | Llama3ModelFast | 54         | 2.91 GB |
 
 &nbsp;
-#### Pro tip 2: speed up inference with compilation
+#### ヒント 2: コンパイルで推論を高速化する
 
 
-For up to a 4× speed-up, replace
+最大で 4 倍の高速化を実現するには、次のコードを
 
 ```python
 model.to(device)
 ```
 
-with
+次のコードに置き換えます:
 
 ```python
 model = torch.compile(model)
 model.to(device)
 ```
 
-Note: There is a significant multi-minute upfront cost when compiling, and the speed-up takes effect after the first `generate` call. 
+注: コンパイルには数分単位のまとまった初期コストがかかり、高速化は最初の `generate` 呼び出しの後から反映されます。
 
-The following table shows a performance comparison on an A100 for consequent `generate` calls:
+次の表は、A100 で `generate` を続けて呼び出した場合の性能を比較したものです:
 
-|                 | Tokens/sec | Memory  |
+|                 | トークン/秒 | メモリ  |
 | --------------- | ---------- | ------- |
 | Llama3Model     | 170        | 3.12 GB |
 | Llama3ModelFast | 177        | 3.61 GB |
 
 &nbsp;
-#### Pro tip 3: speed up inference with KV cache
+<a id="pro-tip-3-speed-up-inference-with-kv-cache"></a>
+#### ヒント 3: KV キャッシュ（KV cache）で推論を高速化する
 
-You can significantly boost inference performance using the KV cache `Llama3Model` drop-in replacement when running the model on a CPU. (See my [Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) article to learn more about KV caches.)
+CPU でモデルを実行する場合、KV キャッシュに対応した `Llama3Model` のドロップイン代替を使うと、推論性能を大幅に向上できます（KV キャッシュの詳細は、私の記事 [Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) を参照してください）。
 
 ```python
 from llms_from_scratch.kv_cache.llama3 import Llama3Model
@@ -241,23 +242,23 @@ token_ids = generate_text_simple(
 )
 ```
 
-Note that the peak memory usage is only listed for Nvidia CUDA devices, as it is easier to calculate. However, the memory usage on other devices is likely similar as it uses a similar precision format, and the KV cache storage results in even lower memory usage here for the generated 150-token text (however, different devices may implement matrix multiplication differently and may result in different peak memory requirements; and KV-cache memory may increase prohibitively for longer context lengths).
+ピークメモリ使用量は、計算が簡単なため Nvidia CUDA デバイスの場合のみ記載しています。ただし、他のデバイスでも同様の精度形式が使われるため、メモリ使用量は似たようなものになる見込みです。また、ここでは生成する 150 トークンのテキストに対して KV キャッシュを保存することで、メモリ使用量はさらに少なくなっています（ただし、デバイスによっては行列乗算の実装が異なり、ピークメモリ要件が変わる可能性があります。また、コンテキスト長が長くなると KV キャッシュのメモリが実用上許容できないほど増える可能性があります）。
 
-| Model       | Mode              | Hardware        | Tokens/sec | GPU Memory (VRAM) |
+| モデル      | モード            | ハードウェア    | トークン/秒 | GPU メモリ（VRAM） |
 | ----------- | ----------------- | --------------- | ---------- | ----------------- |
-| Llama3Model | Regular           | Mac Mini M4 CPU | 1          | -                 |
-| Llama3Model | Regular compiled  | Mac Mini M4 CPU | 1          | -                 |
-| Llama3Model | KV cache          | Mac Mini M4 CPU | 68         | -                 |
-| Llama3Model | KV cache compiled | Mac Mini M4 CPU | 86         | -                 |
+| Llama3Model | 通常              | Mac Mini M4 CPU | 1          | -                 |
+| Llama3Model | 通常（コンパイル済み） | Mac Mini M4 CPU | 1          | -                 |
+| Llama3Model | KV キャッシュ     | Mac Mini M4 CPU | 68         | -                 |
+| Llama3Model | KV キャッシュ（コンパイル済み） | Mac Mini M4 CPU | 86         | -                 |
 |             |                   |                 |            |                   |
-| Llama3Model | Regular           | Mac Mini M4 GPU | 15         | -                 |
-| Llama3Model | Regular compiled  | Mac Mini M4 GPU | Error      | -                 |
-| Llama3Model | KV cache          | Mac Mini M4 GPU | 62         | -                 |
-| Llama3Model | KV cache compiled | Mac Mini M4 GPU | Error      | -                 |
+| Llama3Model | 通常              | Mac Mini M4 GPU | 15         | -                 |
+| Llama3Model | 通常（コンパイル済み） | Mac Mini M4 GPU | エラー     | -                 |
+| Llama3Model | KV キャッシュ     | Mac Mini M4 GPU | 62         | -                 |
+| Llama3Model | KV キャッシュ（コンパイル済み） | Mac Mini M4 GPU | エラー     | -                 |
 |             |                   |                 |            |                   |
-| Llama3Model | Regular           | Nvidia A100 GPU | 42         | 2.91 GB           |
-| Llama3Model | Regular compiled  | Nvidia A100 GPU | 170        | 3.12 GB           |
-| Llama3Model | KV cache          | Nvidia A100 GPU | 58         | 2.87 GB           |
-| Llama3Model | KV cache compiled | Nvidia A100 GPU | 161        | 3.61 GB           |
+| Llama3Model | 通常              | Nvidia A100 GPU | 42         | 2.91 GB           |
+| Llama3Model | 通常（コンパイル済み） | Nvidia A100 GPU | 170        | 3.12 GB           |
+| Llama3Model | KV キャッシュ     | Nvidia A100 GPU | 58         | 2.87 GB           |
+| Llama3Model | KV キャッシュ（コンパイル済み） | Nvidia A100 GPU | 161        | 3.61 GB           |
 
-Note that all settings above have been tested to produce the same text outputs.
+上記のすべての設定は、同じテキスト出力を生成することが確認されています。

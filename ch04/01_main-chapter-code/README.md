@@ -1,11 +1,10 @@
-# Chapter 4: Implementing a GPT Model from Scratch To Generate Text
+# 第4章: テキストを生成する GPT モデルをゼロから実装する
 
-### Main Chapter Code
+### メイン章のコード
 
-- [ch04.ipynb](ch04.ipynb) contains all the code as it appears in the chapter
-- [previous_chapters.py](previous_chapters.py) is a Python module that contains the `MultiHeadAttention` module from the previous chapter, which we import in [ch04.ipynb](ch04.ipynb) to create the GPT model
+- [ch04.ipynb](ch04.ipynb) には、章に掲載されているすべてのコードが含まれています
+- [previous_chapters.py](previous_chapters.py) は、前の章の `MultiHeadAttention` モジュールを含む Python モジュールです。このモジュールを [ch04.ipynb](ch04.ipynb) でインポートして GPT モデルを作成します
 
-### Optional Code
+### オプションのコード
 
-- [gpt.py](gpt.py) is a standalone Python script file with the code that we implemented thus far, including the GPT model we coded in this chapter
-
+- [gpt.py](gpt.py) は、この章で実装した GPT モデルを含め、これまでに実装したコードをまとめたスタンドアローンの Python スクリプトファイルです

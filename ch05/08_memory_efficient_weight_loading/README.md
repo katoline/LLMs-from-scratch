@@ -1,5 +1,5 @@
-# Memory-efficient Model Weight Loading
+# メモリー効率のよいモデル重みの読み込み
 
-This folder contains code to illustrate how to load model weights more efficiently
+このフォルダーには、モデルの重みをより効率的に読み込む方法を示すコードが含まれています
 
-- [memory-efficient-state-dict.ipynb](memory-efficient-state-dict.ipynb): contains code to load model weights via PyTorch's `load_state_dict` method more efficiently
+- [memory-efficient-state-dict.ipynb](memory-efficient-state-dict.ipynb): PyTorch の `load_state_dict` メソッドを使ってモデルの重みをより効率的に読み込むコードが含まれています

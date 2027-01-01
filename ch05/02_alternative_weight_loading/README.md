@@ -1,9 +1,9 @@
-# Alternative Approaches to Loading Pretrained Weights
+# 事前学習済みの重みを読み込む代替手法
 
-This folder contains alternative weight loading strategies in case the weights become unavailable from OpenAI.
+このフォルダーには、OpenAI から重みを取得できなくなった場合のための代替の重み読み込み戦略が含まれています。
 
-- [weight-loading-pytorch.ipynb](weight-loading-pytorch.ipynb): (Recommended) contains code to load the weights from PyTorch state dicts that I created by converting the original TensorFlow weights
+- [weight-loading-pytorch.ipynb](weight-loading-pytorch.ipynb): （推奨）元の TensorFlow の重みを変換して作成した PyTorch の state dict から重みを読み込むコードが含まれています
 
-- [weight-loading-hf-transformers.ipynb](weight-loading-hf-transformers.ipynb): contains code to load the weights from the Hugging Face Model Hub via the `transformers` library
+- [weight-loading-hf-transformers.ipynb](weight-loading-hf-transformers.ipynb): `transformers` ライブラリーを使って Hugging Face Model Hub から重みを読み込むコードが含まれています
 
-- [weight-loading-hf-safetensors.ipynb](weight-loading-hf-safetensors.ipynb): contains code to load the weights from the Hugging Face Model Hub via the `safetensors` library directly (skipping the instantiation of a Hugging Face transformer model)
+- [weight-loading-hf-safetensors.ipynb](weight-loading-hf-safetensors.ipynb): `safetensors` ライブラリーを使って Hugging Face Model Hub から直接重みを読み込むコードが含まれています（Hugging Face の Transformer モデルのインスタンス化を省略します）

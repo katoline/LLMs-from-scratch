@@ -1,5 +1,5 @@
-# Adding Bells and Whistles to the Training Loop
+# 学習ループに役立つ機能を追加する
 
-The main chapter used a relatively simple training function to keep the code readable and fit Chapter 5 within the page limits. Optionally, we can add a linear warm-up, a cosine decay schedule, and gradient clipping to improve the training stability and convergence.
+メイン章では、コードを読みやすく保ち、第5章をページ数の制限内に収めるために、比較的シンプルな学習関数を使いました。オプションとして、線形ウォームアップ（linear warm-up）、コサイン減衰スケジュール（cosine decay schedule）、勾配クリッピング（gradient clipping）を追加し、学習の安定性と収束を改善できます。
 
-You can find the code for this more sophisticated training function in [Appendix D: Adding Bells and Whistles to the Training Loop](../../appendix-D/01_main-chapter-code/appendix-D.ipynb).
+このより高度な学習関数のコードは、[付録 D: 学習ループに役立つ機能を追加する](../../appendix-D/01_main-chapter-code/appendix-D.ipynb) にあります。

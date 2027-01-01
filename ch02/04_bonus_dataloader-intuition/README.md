@@ -1,3 +1,3 @@
-# Chapter 2: Working with Text Data
+# 第2章: テキストデータの扱い
 
-- [dataloader-intuition.ipynb](dataloader-intuition.ipynb) contains optional (bonus) code to explain the data loader more intuitively with simple numbers rather than text.
+- [dataloader-intuition.ipynb](dataloader-intuition.ipynb) には、テキストではなく簡単な数値を使ってデータローダー（data loader）をより直感的に説明するオプションのコードが含まれています。

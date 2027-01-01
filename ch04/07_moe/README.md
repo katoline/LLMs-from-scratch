@@ -1,13 +1,13 @@
-# Mixture of Experts (MoE)
+# 混合エキスパート（Mixture of Experts、MoE）
 
-This bonus material illustrates the memory savings (per token) when using Mixture-of-Experts (MoE) layers instead of regular feed-forward (FFN) layers.
+この追加教材では、通常のフィードフォワード（feed-forward、FFN）層の代わりに混合エキスパート（Mixture-of-Experts、MoE）層を使ったときの（トークンあたりの）メモリ節約効果を解説します。
 
 
 
 &nbsp;
-## Introduction
+## はじめに
 
-The core idea in MoE is to replace each feed-forward module in a transformer block with multiple expert layers, where each of these expert layers is also a feed-forward module. This means we replace a single feed-forward block with multiple feed-forward blocks, as illustrated in the figure below.
+MoE の中心的な考え方は、トランスフォーマーブロック内の各フィードフォワードモジュールを複数のエキスパート層に置き換えることです。ここで各エキスパート層もフィードフォワードモジュールです。つまり、下の図のように、1 つのフィードフォワードブロックを複数のフィードフォワードブロックに置き換えます。
 
 
 
@@ -15,37 +15,36 @@ The core idea in MoE is to replace each feed-forward module in a transformer blo
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/moe-memory/1.webp" alt="SWA" width="800px" />
 
-The feed-forward block inside a transformer block (shown as the dark gray block in the figure above) typically contains a large number of the model's total parameters. (Note that the transformer block, and thereby the feed-forward block, is repeated many times in an LLM; in the case of DeepSeek-V3, 61 times.)
+トランスフォーマーブロック内のフィードフォワードブロック（上の図では濃い灰色のブロック）は、通常、モデルの全パラメーターのうち大きな割合を占めます。（トランスフォーマーブロック、ひいてはフィードフォワードブロックは LLM 内で何度も繰り返されます。DeepSeek-V3 の場合は 61 回です。）
 
-So, replacing *a single* feed-forward block with *multiple* feed-forward blocks (as done in a MoE setup) substantially increases the model's total parameter count. However, the key trick is that we don't use ("activate") all experts for every token. Instead, a router selects only a small subset of experts per token.
+そのため、*1 つの*フィードフォワードブロックを（MoE 構成で行うように）*複数の*フィードフォワードブロックに置き換えると、モデルの総パラメーター数は大きく増加します。しかし重要な工夫は、すべてのトークンについてすべてのエキスパートを使う（「アクティブ化する」）わけではないという点です。代わりに、ルーター（router）がトークンごとにごく一部のエキスパートだけを選択します。
 
-Because only a few experts are active at a time, MoE modules are often referred to as *sparse*, in contrast to *dense* modules that always use the full parameter set. However, the large total number of parameters via an MoE increases the capacity of the LLM, which means it can take up more knowledge during training. The sparsity keeps inference efficient, though, as we don't use all the parameters at the same time.
+一度に少数のエキスパートしかアクティブにならないため、MoE モジュールは、常にすべてのパラメーターを使う*密（dense）*なモジュールに対して、しばしば*疎（sparse）*と呼ばれます。一方で、MoE によって総パラメーター数が大きくなることで LLM の容量（capacity）が増し、学習中により多くの知識を取り込めるようになります。疎であるおかげで、すべてのパラメーターを同時に使うわけではないため、推論も効率的に保たれます。
 
-For example, DeepSeek-V3 has 256 experts per MoE module and a total of 671 billion parameters. Yet during inference, only 9 experts are active at a time (1 shared expert plus 8 selected by the router). This means just 37 billion parameters are used for each token inference step as opposed to all 671 billion.
+たとえば、DeepSeek-V3 は MoE モジュールごとに 256 個のエキスパートを持ち、総パラメーター数は 6710 億です。しかし推論中にアクティブになるのは一度に 9 個のエキスパートだけです（共有エキスパート 1 個と、ルーターが選択した 8 個）。これは、推論の各ステップで全 6710 億パラメーターではなく、わずか 370 億パラメーターが使われることを意味します。
 
-One notable feature of DeepSeek-V3's MoE design is the use of a shared expert. This is an expert that is always active for every token. This idea is not new and was already introduced in the [2022 DeepSpeed-MoE](https://arxiv.org/abs/2201.05596) and the [2024 DeepSeek MoE](https://arxiv.org/abs/2401.06066) papers.
+DeepSeek-V3 の MoE 設計の特徴の 1 つは、共有エキスパート（shared expert）を使っていることです。これは、すべてのトークンに対して常にアクティブになるエキスパートです。このアイデアは新しいものではなく、[2022 年の DeepSpeed-MoE](https://arxiv.org/abs/2201.05596) や [2024 年の DeepSeek MoE](https://arxiv.org/abs/2401.06066) の論文ですでに導入されていました。
 
 &nbsp;
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/moe-memory/3.webp?1" alt="MoE shared expert" width="500px" />
 
-(An annotated figure from the [DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) paper.)
+（[DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066) の論文から引用した注釈付きの図です。）
 
 &nbsp;
 
-The benefit of having a shared expert was first noted in the [DeepSpeed-MoE paper](https://arxiv.org/abs/2201.05596), where they found that it boosts overall modeling performance compared to no shared experts. This is likely because common or repeated patterns don't have to be learned by multiple individual experts, which leaves them with more room for learning more specialized patterns.
+共有エキスパートを持つことの利点は、[DeepSpeed-MoE の論文](https://arxiv.org/abs/2201.05596)で最初に指摘されました。そこでは、共有エキスパートがない場合と比べてモデリング性能全体が向上することが示されています。これはおそらく、共通または反復的なパターンを複数の個別エキスパートがそれぞれ学習する必要がなくなり、より専門的なパターンを学習する余地が広がるためです。
 
 &nbsp;
-## Mixture of Experts (MoE) Memory Savings
+## 混合エキスパート（MoE）によるメモリ節約
 
-The memory savings in MoE models primarily come from reduced activation storage and compute. In a regular (dense) feed-forward layer (FFN), every token activates the full intermediate dimension. 
+MoE モデルでのメモリ節約は、主にアクティベーションの保存量と計算量の削減から生まれます。通常の（密な）フィードフォワード層（FFN）では、すべてのトークンが中間次元の全体をアクティブにします。
 
-In contrast, an MoE layer routes each token through only a small subset of experts (for example, `top_k` out of `num_experts`) per token.
+それに対して MoE 層は、各トークンを少数のエキスパートの部分集合（たとえば `num_experts` のうち `top_k` 個）だけに通します。
 
-When using an MoE layer, only `top_k` experts are active per token, so the effective memory (and compute) scales by roughly a factor of `top_k / num_experts` relative to a dense FFN of the same total capacity.
+MoE 層を使う場合、トークンごとにアクティブになるのは `top_k` 個のエキスパートだけなので、実効的なメモリ量（および計算量）は、同じ総容量の密な FFN に対しておおよそ `top_k / num_experts` 倍にスケールします。
 
-
-You can use the [memory_estimator_moe.py](memory_estimator_moe.py) script in this folder to apply this for different model configs to see how much memory you can save by using MoE over FFN (note that this is for a single transformer block, to get the total savings, multiply by the number of transformer blocks in your model):
+このフォルダーの [memory_estimator_moe.py](memory_estimator_moe.py) スクリプトを使えば、さまざまなモデル構成に当てはめて、MoE を FFN の代わりに使うことでどの程度メモリを節約できるか確認できます（これは 1 つのトランスフォーマーブロックに対する結果であり、全体の節約量を得るにはモデル内のトランスフォーマーブロックの数を掛けてください）:
 
 ```bash
 uv run memory_estimator_moe.py --emb_dim 7168 --hidden_dim 14336 --ffn_type swiglu \
@@ -68,11 +67,11 @@ MoE ACTIVE/Token       : 77,127,680 (0.15 GB)
 moe_hidden_size        : 1792
 ```
 
-So, based on the results above, we can see that if we have a FFN with an input/output dimension (`emb_dim`) of 7,168 and an intermediate size (`hidden_dim`) of 14,336, we have ~308M parameters in this layer, and all these parameters are active in the forward pass.
+上の結果から、入力/出力次元（`emb_dim`）が 7,168、中間サイズ（`hidden_dim`）が 14,336 の FFN では、この層に約 308M 個のパラメーターがあり、それらすべてが順伝播（forward pass）でアクティブになることがわかります。
 
-Now, if we use an MoE layer with roughly the same number of total parameters (~308M), with 8 experts where 2 experts are active, only ~77M parameters are active in each forward pass. 
+ここで、ほぼ同じ総パラメーター数（約 308M）で、8 個のエキスパートのうち 2 個をアクティブにする MoE 層を使うと、順伝播ごとにアクティブになるパラメーターは約 77M 個だけになります。
 
-Moreover, if we keep the total parameter count roughly constant and activate the same number of experts per token, increasing the number of experts reduces the number of active parameters. The plot below uses eight active experts per token, so it starts at eight experts.
+さらに、総パラメーター数をほぼ一定に保ち、トークンごとにアクティブにするエキスパート数を同じにしたままエキスパート数を増やすと、アクティブになるパラメーター数は減っていきます。下のプロットではトークンあたり 8 個のアクティブなエキスパートを使っているため、8 個のエキスパートから始まっています。
 
 &nbsp;
 
@@ -84,7 +83,7 @@ Moreover, if we keep the total parameter count roughly constant and activate the
 
 &nbsp;
 
-You can reproduce this plot via:
+このプロットは次のコマンドで再現できます:
 
 ```bash
 uv run plot_memory_estimates_moe.py \
@@ -96,16 +95,17 @@ uv run plot_memory_estimates_moe.py \
 ```
 
 
+
 &nbsp;
-## MoE Code Examples
+## MoE のコード例
 
-The [gpt_with_kv_ffn.py](gpt_with_kv_ffn.py) and [gpt_with_kv_moe.py](gpt_with_kv_moe.py) scripts in this folder provide hands-on examples for comparing the regular FFN and MoE memory usage in the context of a GPT model implementation. Note that both scripts use [SwiGLU](https://arxiv.org/abs/2002.05202) feed-forward modules as shown in the first figure of this page (GPT-2 traditionally uses GELU).
+このフォルダーの [gpt_with_kv_ffn.py](gpt_with_kv_ffn.py) と [gpt_with_kv_moe.py](gpt_with_kv_moe.py) スクリプトには、GPT モデルの実装を題材に、通常の FFN と MoE のメモリ使用量を比較するための実践的な例が含まれています。どちらのスクリプトも、このページの最初の図に示した [SwiGLU](https://arxiv.org/abs/2002.05202) フィードフォワードモジュールを使っていることに注意してください（GPT-2 は従来 GELU を使っています）。
 
-**Note: The model is not trained and thus generates nonsensical text. You can find a trained MoE in the bonus materials at [../../ch05/11_qwen3/standalone-qwen3-moe-plus-kvcache.ipynb](../../ch05/11_qwen3/standalone-qwen3-moe-plus-kvcache.ipynb).**
+**注意: このモデルは学習されていないため、意味のないテキストを生成します。学習済みの MoE は、[../../ch05/11_qwen3/standalone-qwen3-moe-plus-kvcache.ipynb](../../ch05/11_qwen3/standalone-qwen3-moe-plus-kvcache.ipynb) の追加教材にあります。**
 
 
 
-First, let's run the model with a regular FFN:
+まず、通常の FFN でモデルを実行してみましょう:
 
 
 ```bash
@@ -125,7 +125,7 @@ Time: 25.13 sec
 Max memory allocated: 11.47 GB
 ```
 
-For a fair comparison with an MoE, we have to shrink the expert size. E.g., if we use 32 experts, we have to set `--hidden_dim 32768/32`:
+MoE と公平に比較するには、エキスパートのサイズを小さくする必要があります。たとえば 32 個のエキスパートを使うのであれば、`--hidden_dim 32768/32` と設定します:
 
 
 ```bash
@@ -147,15 +147,12 @@ Time: 35.11 sec
 Max memory allocated: 11.48 GB
 ```
 
-We can see that the dense feed-forward layer processes a token in about 0.76 ms and uses roughly 0.19 MB of activations (peaking near 0.75 MB),
+密なフィードフォワード層は、1 トークンを約 0.76 ms で処理し、約 0.19 MB のアクティベーションを使う（ピークは約 0.75 MB）ことがわかります。
 
-The sparse MoE layer keeps only about 0.04 MB of memory (peaking at 0.11). However, this comes at the cost of roughly twice the compute time. (There is an added routing overhead, and my implementation may also not be the most efficient one.)
+疎な MoE 層が保持するメモリは約 0.04 MB（ピークは 0.11 MB）だけです。ただし、その代わりに計算時間が約 2 倍になります。（ルーティングのオーバーヘッドが加わるうえ、私の実装も最も効率的とは限りません。）
 
-Overall generation still peaks around 11.5 GB of GPU memory in both cases, since both versions load the same number of weight parameters and have the same KV cache size, which dominate here.
+どちらの場合も、生成全体での GPU メモリのピークは約 11.5 GB です。どちらのバージョンも同じ数の重みパラメーターを読み込み、KV キャッシュのサイズも同じで、これらが支配的だからです。
 
-Either way, we can see the trade-off here where MoE reduces the FFN memory by about 4-5× while roughly doubling the feed-forward compute time.
+いずれにしても、MoE によって FFN のメモリが約 4〜5 倍削減される一方で、フィードフォワードの計算時間が約 2 倍になるというトレードオフが確認できます。
 
-Note that if we processed more tokens at once, e.g., with a batch size larger than 1 (here we don't have batches due to code simplicity), the savings would be more pronounced.
-
-
-
+一度により多くのトークンを処理する場合（たとえばバッチサイズを 1 より大きくする場合。ここではコードを簡単にするためバッチを使っていません）、節約効果はより顕著になります。

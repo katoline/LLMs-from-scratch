@@ -1,12 +1,12 @@
-# Bonus: A sliding-window data loader with `Tensor.unfold`
+# 追加教材: `Tensor.unfold` を使ったスライディングウィンドウ型データローダー
 
-The `GPTDatasetV1` implementation in Chapter 2 aims to strike a balance between efficiency, typical dataset setups, and code readability.
+第2章の `GPTDatasetV1` の実装は、効率性、一般的なデータセット構成、コードの読みやすさのバランスを取ることを目指しています。
 
-However, for advanced users, this can be further optimized as Dmitry Labazkin (@labdmitriy) shared the `GPTDatasetStrided` implementation in [GitHub discussion #745](https://github.com/rasbt/LLMs-from-scratch/discussions/745).
+ただし、上級ユーザー向けにはさらに最適化できます。Dmitry Labazkin（@labdmitriy）さんが [GitHub discussion #745](https://github.com/rasbt/LLMs-from-scratch/discussions/745) で `GPTDatasetStrided` の実装を共有してくれました。
 
 
 
-For instance, the original `GPTDatasetV1` uses a loop that creates a tensor for each input and another one for the target:
+たとえば、元の `GPTDatasetV1` は、入力用とターゲット用にそれぞれテンソルを生成するループを使っています:
 
 ```python
 class GPTDatasetV1(Dataset):
@@ -14,10 +14,10 @@ class GPTDatasetV1(Dataset):
         self.input_ids = []
         self.target_ids = []
 
-        # Tokenize the entire text
+        # テキスト全体をトークン化する
         token_ids = tokenizer.encode(txt, allowed_special={"<|endoftext|>"})
 
-        # Use a sliding window to chunk the book into overlapping sequences of max_length
+        # スライディングウィンドウを使い、テキストを max_length の長さを持つ重複した系列に分割する
         for i in range(0, len(token_ids) - max_length, stride):
             input_chunk = token_ids[i:i + max_length]
             target_chunk = token_ids[i + 1: i + max_length + 1]
@@ -32,7 +32,7 @@ class GPTDatasetV1(Dataset):
 
 ```
 
-The proposed `GPTDatasetStrided` stores the token IDs once and uses `Tensor.unfold` to create windows that share storage:
+提案された `GPTDatasetStrided` は、トークン ID を一度だけ保存し、`Tensor.unfold` でストレージを共有するウィンドウを作成します:
 
 ```python
 class GPTDatasetStrided(Dataset):
@@ -56,19 +56,19 @@ class GPTDatasetStrided(Dataset):
 
 
 
-To reproduce the comparison below, you can execute the code in the [efficient-dataloader.ipynb](efficient-dataloader.ipynb) notebook.
+下の比較を再現するには、[efficient-dataloader.ipynb](efficient-dataloader.ipynb) ノートブックのコードを実行してください。
 
 
 
-The benchmark below is based on the sample text used in the chapter (*The Verdict* , 5,145 GPT-2 tokens), using a window length of 256 and a stride of 128, which gives us 39 examples. These are median CPU timings over 30 runs on an Apple M4 Pro with PyTorch 2.10.0. The benchmark includes includes the tokenization step. Each pass reads all 10 batches with a batch size of 4.
+下のベンチマークは、章で使用したサンプルテキスト（*The Verdict*、GPT-2 トークン 5,145 個）を対象に、ウィンドウ長 256、ストライド 128 で 39 個の例を生成したものです。値は Apple M4 Pro 上の PyTorch 2.10.0 で 30 回実行した中央値の CPU 時間です。ベンチマークにはトークン化の手順も含まれています。各パスではバッチサイズ 4 で全 10 バッチを読み込みます。
 
-| Dataset | Build dataset (ms) | Read one pass (ms) | Token storage (KiB) |
+| データセット | データセット構築（ms） | 1 パスの読み込み（ms） | トークン保存量（KiB） |
 | --- | ---: | ---: | ---: |
 | `GPTDatasetV1` (Chapter 2) | 1.92 | 0.15 | 156.0 |
 | `GPTDatasetStrided` | 1.06 | 0.17 | 40.2 |
 
-As we can see above, at stride 128, the alternative `unfold` approach in `GPTDatasetStrided` saves less than a millisecond during setup but about 116 KiB (74%) of token storage. Reading the batches takes about the same time. However, keep in mind that dataset loading and preprocessing is incredibly cheap anyway, and the dataset loader works in the background while the model is training, so it's usually not a blocker or bottleneck. And so we prefer the loop in the main chapter because its two slices make the one-token shift easier to see and experiment with.
+上記から分かるように、ストライド 128 では、`GPTDatasetStrided` の代替となる `unfold` 方式により、セットアップ時間は 1 ミリ秒未満の短縮にとどまりますが、トークンの保存量は約 116 KiB（74%）削減されます。バッチの読み込み時間はほぼ同じです。ただし、データセットの読み込みと前処理はもともと非常に軽量であり、データセットローダーはモデルの学習中にバックグラウンドで動作するため、通常はボトルネックにはなりません。そのため、メイン章では、2 つのスライスによって 1 トークンのずれが分かりやすく、実験しやすいループを採用しています。
 
-Also, as we can see above, the memory savings grow as the windows overlap more. At stride 1, the chapter dataset stores 4,889 input/target pairs and uses 19.1 MiB. However, we would not use strides of 1 in practice but set `stride=max_length` . The views still use 40.2 KiB for the same 5,145 token IDs. These figures count each underlying tensor allocation once. Python objects, the tokenizer, and batches also use RAM.
+また、上記のとおり、ウィンドウの重なりが大きいほどメモリの節約量は大きくなります。ストライド 1 の場合、章のデータセットは 4,889 組の入力/ターゲットペアを保存し、19.1 MiB を使用します。ただし、実際にはストライド 1 は使用せず、`stride=max_length` と設定します。ビューは同じ 5,145 個のトークン ID に対して 40.2 KiB を使用します。これらの数値は、基盤となるテンソルの割り当てをそれぞれ 1 回だけ数えたものです。Python オブジェクト、トークナイザー、バッチも RAM を使用します。
 
-All in all, these is an interesting additional experiment, but using this in practice would be overkill and not result in any training speed up, since the training on the GPU is the bottleneck, not the background data loading and processing on the CPU.
+総じて、これは興味深い追加実験ですが、実際に使うとやり過ぎであり、学習の高速化にはつながりません。学習速度のボトルネックは GPU 上の学習であり、CPU 上でのバックグラウンドのデータ読み込みと処理ではないからです。

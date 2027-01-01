@@ -7,4 +7,4 @@ assignees: rasbt
 
 ---
 
-If you have a question that is not a bug, please consider asking it in this GitHub repository's [discussion forum](https://github.com/rasbt/LLMs-from-scratch/discussions).
+バグではない質問がある場合は、この GitHub リポジトリの[ディスカッションフォーラム](https://github.com/rasbt/LLMs-from-scratch/discussions) で質問することを検討してください。

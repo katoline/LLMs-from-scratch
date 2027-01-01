@@ -1,8 +1,8 @@
-# Gated DeltaNet for Linear Attention
+# 線形アテンションのためのゲート付き DeltaNet
 
-Recently, [Qwen3-Next](https://qwen.ai/blog?id=4074cca80393150c248e508aa62983f9cb7d27cd&from=research.latest-advancements-list) and [Kimi Linear](https://arxiv.org/abs/2510.26692) proposed hybrid transformers that implement alternatives to the attention mechanism that scale linearly instead of quadratically with respect to the context length.
+最近、[Qwen3-Next](https://qwen.ai/blog?id=4074cca80393150c248e508aa62983f9cb7d27cd&from=research.latest-advancements-list) と [Kimi Linear](https://arxiv.org/abs/2510.26692) は、コンテキスト長に対して二次関数的ではなく線形にスケールするアテンション機構の代替を実装したハイブリッドトランスフォーマーを提案しました。
 
-Both Qwen3-Next and Kimi Linear use a 3:1 ratio, meaning for every three transformer blocks employing the linear Gated DeltaNet variant, there’s one block that uses full attention, as shown in the figure below.
+Qwen3-Next と Kimi Linear はともに 3:1 の比率を使っており、線形のゲート付き DeltaNet バリアントを使うトランスフォーマーブロック 3 層ごとに、フルアテンションを使うブロックが 1 層あるということです（下の図を参照）。
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/gated_deltanet/01.webp" alt="Qwen3-Next versus Kimi Linear">
 
@@ -10,25 +10,25 @@ Both Qwen3-Next and Kimi Linear use a 3:1 ratio, meaning for every three transfo
 
 &nbsp;
 
-## Introduction and Overview
+## はじめにと概要
 
-Gated DeltaNet is a linear attention variant with inspiration from recurrent neural networks, including a gating mechanism from the [Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464) paper. In a sense, Gated DeltaNet is a DeltaNet with Mamba-style gating, and DeltaNet is a linear attention mechanism.
+ゲート付き DeltaNet（Gated DeltaNet）は、リカレントニューラルネットワーク（recurrent neural network、RNN）に着想を得た線形アテンションのバリアントで、[Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464) の論文によるゲーティング機構を含みます。ある意味で、ゲート付き DeltaNet は Mamba 風のゲーティングを備えた DeltaNet であり、DeltaNet は線形アテンション機構です。
 
-Kimi Linear modifies the linear attention mechanism of Qwen3-Next by the Kimi Delta Attention (KDA) mechanism, which is essentially a refinement of Gated DeltaNet. Whereas Qwen3-Next applies a scalar gate (one value per attention head) to control the memory decay rate, Kimi Linear replaces it with a channel-wise gating for each feature dimension. According to the authors, this gives more control over the memory, and this, in turn, improves long-context reasoning.
+Kimi Linear は、Qwen3-Next の線形アテンション機構を Kimi Delta Attention（KDA）機構に置き換えています。これは本質的にゲート付き DeltaNet を洗練させたものです。Qwen3-Next がメモリの減衰率を制御するためにスカラーゲート（アテンションヘッドごとに 1 つの値）を適用しているのに対し、Kimi Linear はそれを各特徴次元ごとのチャネル単位のゲーティングに置き換えています。著者によると、これによってメモリをより細かく制御できるようになり、ひいては長いコンテキストでの推論が改善されるとのことです。
 
-In addition, for the full attention layers, Kimi Linear replaces Qwen3-Next’s gated attention layers (which are essentially standard multi-head attention layers with output gating) with Multi-Head Latent Attention (MLA). This is the same MLA mechanism we discussed earlier in the DeepSeek V3/R1 section, but with an additional gate. (To recap, MLA compresses the key/value space to reduce the KV cache size.)
+さらに、フルアテンション層については、Kimi Linear は Qwen3-Next のゲート付きアテンション層（本質的には出力ゲーティングを備えた標準的なマルチヘッドアテンション層）をマルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）に置き換えています。これは以前 DeepSeek V3/R1 の節で解説したのと同じ MLA 機構ですが、追加のゲートを備えています。（おさらいすると、MLA はキー/バリューの空間を圧縮して KV キャッシュのサイズを削減します。）
 
-The MLA in Kimi Linear does not use the gate, which was intentional so that the authors could compare the architecture more directly to standard MLA, however, they [stated](https://x.com/yzhang_cs/status/1984631714464088563) that they plan to add it in the future.
+Kimi Linear の MLA はゲートを使っていませんが、これは著者たちがアーキテクチャを標準的な MLA とより直接的に比較できるよう意図したものでした。ただし、著者たちは将来追加する予定であると[述べています](https://x.com/yzhang_cs/status/1984631714464088563)。
 
-Since we already implemented MLA in [../05_mla](../05_mla), this bonus material focuses on the Gated DeltaNet aspect.
+MLA はすでに [../05_mla](../05_mla) で実装したので、この追加教材ではゲート付き DeltaNet の側面に焦点を当てます。
 
 
 &nbsp;
-## Gated Attention
+## ゲート付きアテンション
 
-Before we get to the Gated DeltaNet itself, let's briefly talk about the gate. As you can see in the upper part of the Qwen3-Next architecture in the previous figure, Qwen3-Next uses "gated attention". This is essentially regular full attention with an additional sigmoid gate.
+ゲート付き DeltaNet 本体に入る前に、ゲートについて簡単に説明しましょう。前の図の Qwen3-Next アーキテクチャーの上部を見るとわかるように、Qwen3-Next は「ゲート付きアテンション（gated attention）」を使っています。これは本質的には、シグモイドゲートを追加した通常のフルアテンションです。
 
-This gating is a simple modification that I added to the `MultiHeadAttention`  code from chapter 3 below for illustration purposes:
+このゲーティングは、説明のために下の第3章の `MultiHeadAttention` コードに私が加えた単純な変更です:
 
 ```python
 import torch
@@ -47,7 +47,7 @@ class GatedMultiHeadAttention(nn.Module):
 
         self.W_query = nn.Linear(d_in, d_out, bias=qkv_bias)
         ####################################################
-        ### NEW: Add gate
+        ### NEW: ゲートを追加
         self.W_gate = nn.Linear(d_in, d_out, bias=qkv_bias)
         ####################################################
         self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)
@@ -66,7 +66,7 @@ class GatedMultiHeadAttention(nn.Module):
         b, num_tokens, _ = x.shape
         queries = self.W_query(x)
         ####################################################
-        ### NEW: Add gate
+        ### NEW: ゲートを追加
         gate = self.W_gate(x)
         ####################################################
         keys = self.W_key(x)
@@ -96,7 +96,7 @@ class GatedMultiHeadAttention(nn.Module):
         context = context.reshape(b, num_tokens, self.d_out)
 
         ####################################################
-        ### NEW: Add gate
+        ### NEW: ゲートを追加
         context = context * torch.sigmoid(gate)
         ####################################################
         out = self.out_proj(context)
@@ -105,36 +105,36 @@ class GatedMultiHeadAttention(nn.Module):
 
 
 
-As we can see, after computing attention as usual, the model uses a separate gating signal from the same input, applies a sigmoid to keep it between 0 and 1, and multiplies it with the attention output. This allows the model to scale up or down certain features dynamically. The Qwen3-Next developers [state](https://qwen.ai/blog?id=4074cca80393150c248e508aa62983f9cb7d27cd&from=research.latest-advancements-list) that this helps with training stability:
+見てわかるように、通常どおりアテンションを計算した後、モデルは同じ入力から得た別のゲーティング信号にシグモイドを適用して 0 から 1 の間に収め、それをアテンションの出力に掛けます。これにより、モデルは特定の特徴を動的に拡大または縮小できます。Qwen3-Next の開発者たちは、これが学習の安定性に役立つと[述べています](https://qwen.ai/blog?id=4074cca80393150c248e508aa62983f9cb7d27cd&from=research.latest-advancements-list):
 
-> [...] the attention output gating mechanism helps eliminate issues like Attention Sink and Massive Activation, ensuring numerical stability across the model.
+> [...] アテンション出力のゲーティング機構は、Attention Sink や Massive Activation といった問題を解消し、モデル全体での数値的な安定性を確保します。
 
 
 &nbsp;
-## Gated DeltaNet
+## ゲート付き DeltaNet
 
-Now, what is Gated DeltaNet? Gated DeltaNet (short for *Gated Delta Network*) is Qwen3-Next's linear-attention layer, which is intended as an alternative to standard softmax attention. It was adopted from the [Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464) paper as mentioned earlier.
+では、ゲート付き DeltaNet とは何でしょうか。ゲート付き DeltaNet（*Gated Delta Network* の略）は Qwen3-Next の線形アテンション層であり、標準的なソフトマックスアテンションの代替として意図されたものです。前述のように、[Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464) の論文から採用されました。
 
-Gated DeltaNet was originally proposed as an improved version of Mamba2, where it combines the gated decay mechanism of Mamba2 with a delta rule.
+ゲート付き DeltaNet はもともと Mamba2 の改良版として提案され、Mamba2 のゲート付き減衰機構とデルタルール（delta rule）を組み合わせています。
 
-Mamba is a state-space model (an alternative to transformers), a big topic that deserves separate coverage in the future.
+Mamba は状態空間モデル（state-space model、トランスフォーマーの代替）であり、将来個別に扱うべき大きな話題です。
 
-The delta rule part refers to computing the difference (delta, Δ) between new and predicted values to update a hidden state that is used as a memory state (more on that later).
+デルタルールの部分は、新しい値と予測値の差分（デルタ、Δ）を計算し、メモリ状態として使われる隠れ状態を更新することを指します（詳しくは後述します）。
 
-(Side note: Readers with classic machine learning literature can think of this as similar to Hebbian learning inspired by biology: "Cells that fire together wire together." It's basically a precursor of the perceptron update rule and gradient descent-based learning, but without supervision.)
+（補足: 古典的な機械学習の文献に親しんでいる読者は、これを生物学に着想を得たヘッブ学習（Hebbian learning）「一緒に発火する細胞はつながる（Cells that fire together wire together）」に似たものと捉えることができます。これは基本的に、教師なしのパーセプトロン更新則や勾配降下法による学習の先駆けです。）
 
-Gated DeltaNet has a gate similar to the gate in gated attention discussed earlier, except that it uses a SiLU instead of logistic sigmoid activation, as illustrated below. (The SiLU choice is likely to improve gradient flow and stability over the standard sigmoid.)
+ゲート付き DeltaNet は、先ほど説明したゲート付きアテンションのゲートに似たゲートを持ちますが、下の図のようにロジスティックシグモイド活性化ではなく SiLU を使います。（SiLU を選んだのは、標準的なシグモイドよりも勾配の流れと安定性を改善するためでしょう。）
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/gated_deltanet/02.webp" alt="Gated DeltaNet" width=500px>
 
-However, as shown in the figure above, the "gated" in the Gated DeltaNet also refers to several additional gates:
+ただし、上の図に示すように、ゲート付き DeltaNet の「ゲート付き」は、いくつかの追加のゲートも指しています:
 
-- `α` (decay gate) controls how fast the memory decays or resets over time,
-- `β` (update gate) controls how strongly new inputs modify the state.
+- `α`（減衰ゲート、decay gate）は、時間の経過に伴ってメモリがどれくらい速く減衰またはリセットされるかを制御します。
+- `β`（更新ゲート、update gate）は、新しい入力が状態をどれくらい強く変更するかを制御します。
 
-In code, a simplified version of the Gated DeltaNet depicted above (without the convolutional mixing) can be implemented as follows (the code is inspired by the [official implementation](https://github.com/huggingface/transformers/blob/0ed6d51ae8ed3f4fafca67a983b8d75bc76cd51b/src/transformers/models/qwen3_next/modular_qwen3_next.py#L427) by the Qwen3 team).
+コードでは、上に示したゲート付き DeltaNet の簡略版（畳み込みによる混合を除いたもの）を次のように実装できます（このコードは Qwen3 チームによる[公式実装](https://github.com/huggingface/transformers/blob/0ed6d51ae8ed3f4fafca67a983b8d75bc76cd51b/src/transformers/models/qwen3_next/modular_qwen3_next.py#L427)に着想を得ています）。
 
-(Note that some implementations refer to the decay gate as `gk` (gate for step k), where `exp(gk)` matches the paper's $\alpha_t$. To keep this relationship explicit, the snippet below separates the log-space gate `alpha_log` from the exponentiated decay `alpha`.)
+（実装によっては減衰ゲートを `gk`（ステップ k のゲート）と呼び、`exp(gk)` が論文の $\alpha_t$ に一致することに注意してください。この関係を明確に保つため、下のコード片では対数空間のゲート `alpha_log` と、指数を取った後の減衰 `alpha` を分けています。）
 
 
 ```python
@@ -160,20 +160,20 @@ class GatedDeltaNet(nn.Module):
         self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)
         self.W_value = nn.Linear(d_in, d_out, bias=qkv_bias)
         ####################################################
-        ### NEW: Gates for delta rule and output gating
+        ### NEW: デルタルール用のゲートと出力ゲーティング
         self.W_gate = nn.Linear(d_in, d_out, bias=False)
         self.W_beta = nn.Linear(d_in, d_out, bias=False)
 
-        # Note: The decay gate is computed as
+        # 注: 減衰ゲートは次のように計算する
         # alpha = exp( -exp(A_log) * softplus(W_alpha(x) + dt_bias) )
         self.W_alpha = nn.Linear(d_in, num_heads, bias=False)
         self.dt_bias = nn.Parameter(torch.ones(num_heads))
         A_init = torch.empty(num_heads).uniform_(0, 16)
         self.A_log = nn.Parameter(torch.log(A_init))
-        # We could implement this as
+        # これは次のように実装できる
         # W_alpha = nn.Linear(d_in, num_heads, bias=True)
-        # but the bias is separate for interpretability and
-        # to mimic the official implementation
+        # ただし、解釈しやすさと
+        # 公式実装に合わせるため、バイアスを分けている
 
         self.norm = nn.RMSNorm(self.head_dim, eps=1e-6)
         ####################################################
@@ -187,7 +187,7 @@ class GatedDeltaNet(nn.Module):
         keys = self.W_key(x)
         values = self.W_value(x)
         ####################################################
-        ### NEW: Compute delta rule gates
+        ### NEW: デルタルールのゲートを計算する
         beta = torch.sigmoid(self.W_beta(x))
         alpha_log = -self.A_log.exp().view(1, 1, -1) * F.softplus(
             self.W_alpha(x) + self.dt_bias
@@ -208,7 +208,7 @@ class GatedDeltaNet(nn.Module):
         beta = beta.transpose(1, 2)
 
         ####################################################
-        ### NEW: QKNorm-like normalization for delta rule
+        ### NEW: デルタルール用の QKNorm 風の正規化
         queries = l2norm(queries, dim=-1) / (self.head_dim ** 0.5)
         keys = l2norm(keys, dim=-1)
         ####################################################
@@ -217,7 +217,7 @@ class GatedDeltaNet(nn.Module):
 
         outs = []
         ####################################################
-        ### NEW: Gated delta rule update
+        ### NEW: ゲート付きデルタルールの更新
         for t in range(num_tokens):
             k_t = keys[:, :, t]
             q_t = queries[:, :, t]
@@ -237,7 +237,7 @@ class GatedDeltaNet(nn.Module):
         context = context.view(b, num_tokens, self.num_heads, self.head_dim)
 
         ####################################################
-        ### NEW: Apply RMSNorm and SiLU gate
+        ### NEW: RMSNorm と SiLU ゲートを適用する
         context = self.norm(context)
         context = context * F.silu(gate)
         ####################################################
@@ -248,13 +248,13 @@ class GatedDeltaNet(nn.Module):
         return out
 ```
 
-(Note that for simplicity, I omitted the convolutional mixing that Qwen3-Next and Kimi Linear use to keep the code more readable and focus on the recurrent aspects.)
+（簡単のため、コードをより読みやすくしリカレントな側面に焦点を当てるために、Qwen3-Next や Kimi Linear が使っている畳み込みによる混合は省略しています。）
 
-So, as we can see above, there are lots of differences to standard (or gated) attention.
+では、上で見てわかるように、標準的な（またはゲート付きの）アテンションとは多くの違いがあります。
 
-In gated attention, the model computes normal attention between all tokens (every token attends or looks at every other token). Then, after getting the attention output, a gate (a sigmoid) decides how much of that output to keep. The takeaway is that it's still the regular scaled-dot product attention that scales quadratically with the context length.
+ゲート付きアテンションでは、モデルはすべてのトークン間で通常のアテンションを計算します（すべてのトークンがほかのすべてのトークンにアテンションする、つまり参照します）。そしてアテンション出力を得た後、ゲート（シグモイド）がその出力のうちどれだけを保持するかを決めます。要点は、依然としてコンテキスト長に対して二次関数的にスケールする通常のスケール付きドット積アテンションであるということです。
 
-As a refresher, scaled-dot product attention is computed as softmax(QKᵀ)V, where Q and K are *n*-by-*d* matrices, where *n* is the number of input tokens, and *d* is the embedding dimension. So QKᵀ results in an attention *n*-by-*n* matrix, that is multiplied by a *n*-by-*d* dimensional value matrix V:
+おさらいすると、スケール付きドット積アテンションは softmax(QKᵀ)V として計算されます。ここで Q と K は *n* × *d* 行列で、*n* は入力トークン数、*d* は埋め込み次元です。したがって QKᵀ は *n* × *n* のアテンション行列になり、それが *n* × *d* 次元のバリュー行列 V に掛けられます:
 
 ```
 attn_scores = queries @ keys.transpose(2, 3)
@@ -276,7 +276,7 @@ context = context.reshape(b, num_tokens, self.d_out)
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/gated_deltanet/03.webp" alt="Quadratic attention" width=500px />
 
-In Gated DeltaNet, there's no  *n*-by-*n* attention matrix. Instead, the model processes tokens one by one. It keeps a running memory (a state) that gets updated as each new token comes in. This is what's implemented as, where `S` is the state that gets updated recurrently for each time step *t*.
+ゲート付き DeltaNet では、*n* × *n* のアテンション行列はありません。代わりに、モデルはトークンを 1 つずつ処理します。新しいトークンが入ってくるたびに更新される実行中のメモリ（状態）を保持します。これが次のように実装されており、`S` が各時間ステップ *t* ごとにリカレントに更新される状態です。
 
 ```python
 S = x.new_zeros(b, self.num_heads, self.head_dim, self.head_dim)
@@ -296,55 +296,57 @@ for t in range(num_tokens):
     y_t = (S * q_t.unsqueeze(-1)).sum(dim=-2)
 ```
 
-And the gates control how that memory changes:
+そして、ゲートがそのメモリの変化を制御します:
 
-- α (`alpha`) regulates how much of the old memory to forget (decay).
+- α（`alpha`）は、古いメモリをどれだけ忘れるか（減衰させるか）を調整します。
 
-- β (`beta`) regulates how much the current token at time step *t* updates the memory.
+- β（`beta`）は、時間ステップ *t* の現在のトークンがメモリをどれだけ更新するかを調整します。
 
-(And the final output gate, not shown in the snippet above, is similar to gated attention; it controls how much of the output is kept.)
+（上のコード片には示していない最後の出力ゲートは、ゲート付きアテンションと同様に、出力のうちどれだけを保持するかを制御します。）
 
-So, in a sense, this state update in Gated DeltaNet is similar to how recurrent neural networks (RNNs) work. The advantage is that it scales linearly (via the for-loop) instead of quadratically with context length.
+つまり、ある意味でゲート付き DeltaNet のこの状態更新は、リカレントニューラルネットワーク（RNN）の仕組みと似ています。利点は、コンテキスト長に対して二次関数的ではなく（for ループによって）線形にスケールすることです。
 
-The downside of this recurrent state update is that, compared to regular (or gated) attention, it sacrifices the global context modeling ability that comes from full pairwise attention.
+このリカレントな状態更新の欠点は、通常の（またはゲート付きの）アテンションと比べて、完全なペアワイズアテンションから得られるグローバルなコンテキストモデリング能力を犠牲にしている点です。
 
-Gated DeltaNet, can, to some extend, still capture context, but it has to go through the memory (*S*) bottleneck. That memory is a fixed size and thus more efficient, but it compresses past context into a single hidden state similar to RNNs.
+ゲート付き DeltaNet もある程度はコンテキストを捉えられますが、それはメモリ（*S*）というボトルネックを通す必要があります。そのメモリは固定サイズなのでより効率的ですが、RNN と同様に過去のコンテキストを 1 つの隠れ状態に圧縮します。
 
-That's why the Qwen3-Next and Kimi Linear architectures don't replace all attention layers with DeltaNet layers but use the 3:1 ratio mentioned earlier.
+だからこそ、Qwen3-Next や Kimi Linear のアーキテクチャーはすべてのアテンション層を DeltaNet 層に置き換えるのではなく、前述の 3:1 の比率を使っているのです。
 
 &nbsp;
-## DeltaNet Memory Savings
+## DeltaNet によるメモリ節約
 
-In the previous section, we discussed the advantage of the DeltaNet over full attention in terms of linear instead of quadratic compute complexity with respect to the context length.
+前の節では、コンテキスト長に対する計算量が二次関数的ではなく線形であるという点で、フルアテンションに対する DeltaNet の利点を説明しました。
 
-Next to the linear compute complexity, another big advantage of DeltaNet is the memory savings, as DeltaNet modules don't grow the KV cache. (For more information about KV caching, see [../03_kv-cache](../03_kv-cache)). Instead, as mentioned earlier, they keep a fixed-size recurrent state, so memory stays constant with context length.
+線形の計算量に加えて、DeltaNet のもう 1 つの大きな利点はメモリの節約です。DeltaNet モジュールは KV キャッシュを増やさないからです。（KV キャッシュの詳細については [../03_kv-cache](../03_kv-cache) を参照してください。）代わりに、前述したように固定サイズのリカレント状態を保持するため、メモリはコンテキスト長に対して一定のままです。
 
-For a regular multi-head attention (MHA) layer, we can compute the KV cache size as follows:
+通常のマルチヘッドアテンション（MHA）層では、KV キャッシュのサイズは次のように計算できます:
 
 ```
 KV_cache_MHA ≈ batch_size × n_tokens × n_heads × d_head × 2 × bytes
 ```
 
-(The 2 multiplier is there because we have both keys and values that we store in the cache.)
+（ここに 2 の係数があるのは、キャッシュにキーとバリューの両方を保存するからです。）
 
-For the simplified DeltaNet version implemented above, we have:
+上で実装した簡略版の DeltaNet では、次のようになります:
 
 
 ```
 KV_cache_DeltaNet = batch_size × n_heads × d_head × d_head × bytes
 ```
 
-Note that the `KV_cache_DeltaNet` memory size doesn't have a context length (`n_tokens`) dependency. Also, we have only the memory state S that we store instead of separate keys and values, hence `2 × bytes` becomes just `bytes`. However, note that we now have a quadratic `d_head × d_head` in here. This comes from the state :
+`KV_cache_DeltaNet` のメモリサイズにはコンテキスト長（`n_tokens`）への依存がないことに注意してください。また、別々のキーとバリューを保存するのではなく、メモリ状態 S だけを保存するため、`2 × bytes` が単に `bytes` になります。ただし、ここでは `d_head × d_head` という二次の項が現れていることに注意してください。これは状態:
 
 ```
 S = x.new_zeros(b, self.num_heads, self.head_dim, self.head_dim)
 ```
 
-But that's usually nothing to worry about, as the head dimension is usually relatively small. For instance, it's 128 in Qwen3-Next.
+に由来します。
 
-The full version with the convolutional mixing is a bit more complex, including the kernel size and so on, but the formulas above should illustrate the main trend and motivation behind the Gated DeltaNet.
+しかし、ヘッド次元は通常それほど大きくないので、通常は気にする必要はありません。たとえば Qwen3-Next では 128 です。
 
-We can visualize the memory estimates and savings for different context lengths via the following helper script:
+畳み込みによる混合を含む完全版は、カーネルサイズなどを含むためもう少し複雑ですが、上の式でゲート付き DeltaNet の主な傾向と動機は説明できているはずです。
+
+次のヘルパースクリプトを使えば、さまざまなコンテキスト長についてメモリの推定値と節約量を可視化できます:
 
 ```bash
 uv run plot_memory_estimates_gated_deltanet.py \
@@ -354,6 +356,6 @@ uv run plot_memory_estimates_gated_deltanet.py \
   --dtype "bf16"
 ```
 
-Note that the above computes the `head_dim` as `emb_dim / n_heads`. I.e., 2048 / 16  = 128.
+上のコマンドでは `head_dim` を `emb_dim / n_heads` として計算することに注意してください。つまり 2048 / 16 = 128 です。
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/gated_deltanet/plot.webp" alt="Gated DeltaNet scaling" width=500px>

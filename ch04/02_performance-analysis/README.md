@@ -1,4 +1,4 @@
-# Chapter 4: Implementing a GPT Model from Scratch To Generate Text
+# 第4章: テキストを生成する GPT モデルをゼロから実装する
 
-- [flops-analysis.ipynb](flops-analysis.ipynb) analyses the floating point operations per second (FLOPS) of the GPT model(s) implemented in the main chapter. 
-- `requirements-extra.txt` includes additional Python libraries that need to be installed (via `pip install -r requirements-extra.txt`.
+- [flops-analysis.ipynb](flops-analysis.ipynb) では、メイン章で実装する GPT モデルの 1 秒あたりの浮動小数点演算数（FLOPS）を分析しています。
+- `requirements-extra.txt` には、別途インストールが必要な追加の Python ライブラリーが含まれています（`pip install -r requirements-extra.txt` でインストールします）。

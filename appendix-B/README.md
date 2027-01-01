@@ -1,5 +1,5 @@
-# Appendix B: References and Further Reading
+# 付録 B: 参考文献と関連資料
 
 
 
-- No code in this appendix
+- この付録にコードはありません

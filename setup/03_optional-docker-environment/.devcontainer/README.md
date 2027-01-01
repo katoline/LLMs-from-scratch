@@ -1,3 +1,3 @@
-# Optional Docker Environment
+# オプションの Docker 環境
 
-This is an optional Docker environment for those users who prefer Docker. In case you are interested in using this Docker DevContainer, please see the *Using Docker DevContainers* section in the [../../README.md](../../README.md) for more information.
+これは Docker を好むユーザー向けのオプションの Docker 環境です。この Docker DevContainer を使ってみたい場合は、[../../README.md](../../README.md) の「*Docker DevContainer の使用*」セクションを参照してください。

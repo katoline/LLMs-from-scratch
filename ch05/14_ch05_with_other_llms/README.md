@@ -1,6 +1,6 @@
-# Chapter 5 With Other LLMs
+# 他の LLM を使った第5章
 
-This folder contains code notebooks that swap in other LLMs (for example, Qwen3 and Llama 3) for GPT-2 in Chapter 5.
+このフォルダーには、第5章で GPT-2 を他の LLM（たとえば Qwen3 や Llama 3）に差し替えるコードノートブックが含まれています。
 
 
 

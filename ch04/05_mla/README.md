@@ -1,15 +1,15 @@
-# Multi-Head Latent Attention (MLA)
+# マルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）
 
-This bonus material illustrates the memory savings when using Multi-Head Latent Attention (MLA) over regular Multi-Head Attention (MHA).
+この追加教材では、通常のマルチヘッドアテンション（Multi-Head Attention、MHA）の代わりにマルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）を使ったときのメモリ節約効果を解説します。
 
 &nbsp;
-## Introduction
+## はじめに
 
-In [../04_gqa](../04_gqa), we discussed Grouped-Query Attention (GQA) as a computational-efficiency workaround for MHA. And ablation studies (such as those in the[ original GQA paper](https://arxiv.org/abs/2305.13245) and the [Llama 2 paper](https://arxiv.org/abs/2307.09288)) show it performs comparably to standard MHA in terms of LLM modeling performance.
+[../04_gqa](../04_gqa) では、MHA の計算効率を改善するための工夫として、グループ化クエリ・アテンション（Grouped-Query Attention、GQA）を解説しました。また、（[GQA の原論文](https://arxiv.org/abs/2305.13245) や [Llama 2 の論文](https://arxiv.org/abs/2307.09288) にあるような）アブレーション（ablation）研究では、GQA が LLM のモデリング性能の点で標準的な MHA と同等に動作することが示されています。
 
-Now, Multi-Head Latent Attention (MLA), which is used in [DeepSeek V2, V3, and R1](https://arxiv.org/abs/2412.19437), offers a different memory-saving strategy that also pairs particularly well with KV caching. Instead of sharing key and value heads like GQA, MLA compresses the key and value tensors into a lower-dimensional space before storing them in the KV cache. 
+一方、[DeepSeek V2、V3、R1](https://arxiv.org/abs/2412.19437) で使われているマルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）は、KV キャッシュ（KV cache）と特に相性のよい、別のメモリ節約戦略を提供します。GQA のようにキー（key）とバリュー（value）のヘッド（head）を共有するのではなく、MLA はキーとバリューのテンソル（tensor）をより低次元の空間に圧縮してから KV キャッシュに保存します。
 
-At inference time, these compressed tensors are projected back to their original size before being used, as shown in the figure below. This adds an extra matrix multiplication but reduces memory usage.
+下の図に示すように、推論時には、これらの圧縮されたテンソルを使用前に元のサイズへ射影して戻します。これにより行列乗算が 1 回増えますが、メモリ使用量を削減できます。
 
 &nbsp;
 
@@ -17,9 +17,9 @@ At inference time, these compressed tensors are projected back to their original
 
 &nbsp;
 
-(As a side note, the queries are also compressed, but only during training, not inference.)
+（補足すると、クエリも圧縮されますが、圧縮されるのは学習時のみで、推論時ではありません。）
 
-By the way, as mentioned earlier, MLA is not new in DeepSeek V3, as its [DeepSeek V2 predecessor](https://arxiv.org/abs/2405.04434) also used (and even introduced) it. Also, the V2 paper contains a few interesting ablation studies that may explain why the DeepSeek team chose MLA over GQA (see the figure below).
+ちなみに、先ほど述べたように、MLA は DeepSeek V3 で新しく登場したものではありません。[前身の DeepSeek V2](https://arxiv.org/abs/2405.04434) もすでに MLA を使っていた（むしろ導入したのは V2 です）からです。また、V2 の論文には興味深いアブレーション研究がいくつか含まれており、DeepSeek チームが GQA ではなく MLA を選んだ理由を説明している可能性があります（下の図を参照）。
 
 &nbsp;
 
@@ -27,26 +27,26 @@ By the way, as mentioned earlier, MLA is not new in DeepSeek V3, as its [DeepSee
 
 &nbsp;
 
-As shown in the figure above, GQA appears to perform worse than MHA, whereas MLA offers better modeling performance than MHA, which is likely why the DeepSeek team chose MLA over GQA. (It would have been interesting to see the "KV Cache per Token" savings comparison between MLA and GQA as well!)
+上の図に示されているように、GQA は MHA よりも性能が劣るように見える一方、MLA は MHA よりもよいモデリング性能を示しています。DeepSeek チームが GQA ではなく MLA を選んだのは、おそらくこのためでしょう。（MLA と GQA の「トークン（token）あたりの KV キャッシュ」の節約量の比較も見てみたかったところです！）
 
-To summarize this section, before we move on to the next architecture component, MLA is a clever trick to reduce KV cache memory use while even slightly outperforming MHA in terms of modeling performance.
+この節をまとめると、次のアーキテクチャー構成要素に進む前に言えるのは、MLA が KV キャッシュのメモリ使用量を減らしつつ、モデリング性能の点では MHA をわずかに上回ることもある、巧妙な手法だということです。
 
 &nbsp;
-## MLA Memory Savings
+## MLA によるメモリ節約
 
-The memory savings are mostly reflected in the KV storage. We can compute the KV storage size with the following formula:
+メモリの節約は主に KV の保存領域に現れます。KV の保存サイズは次の式で計算できます:
 
 bytes ≈ batch_size × seqlen × n_layers × latent_dim × bytes_per_elem
 
-In contrast, MHA KV cache memory is computed as follows:
+これに対し、MHA の KV キャッシュのメモリは次のように計算されます:
 
 bytes ≈ batch_size × seqlen × n_layers × embed_dim × 2 (K,V) × bytes_per_elem
 
-This means, in MLA, we reduce "embed_dim × 2 (K,V)" to "latent_dim", since we only stored the compressed latent representation instead of the full key and value vectors as shown in the earlier figure above.
+つまり、MLA では、前述の図に示したように、完全なキーとバリューのベクトルの代わりに圧縮された潜在表現（latent representation）だけを保存するため、「embed_dim × 2 (K,V)」を「latent_dim」に減らしています。
 
 
 
-You can use the [memory_estimator_mla.py](memory_estimator_mla.py) script in this folder to apply this for different model configs to see how much memory you can save by using MLA over MHA:
+このフォルダーの [memory_estimator_mla.py](memory_estimator_mla.py) スクリプトを使えば、さまざまなモデル構成に当てはめて、MLA を MHA の代わりに使うことでどの程度メモリを節約できるか確認できます:
 
 ```bash
 ➜ uv run memory_estimator_mla.py \
@@ -80,9 +80,9 @@ Ratio (MHA / MLA)   : 4.03x
 Savings (MLA vs MHA): 75.19%
 ```
 
-In this example, MLA reduces the cache by about 75%, while GQA with four KV heads reduces it by about 83%. The latent dimension is a hyperparameter that needs to be chosen carefully, as choosing `latent_dim` to be too small can reduce modeling performance. Similarly, using fewer KV heads in GQA saves memory but can affect model quality.
+この例では、MLA はキャッシュを約 75% 削減し、KV ヘッドが 4 つの GQA は約 83% 削減しています。潜在次元（latent dimension）は慎重に選ぶ必要があるハイパーパラメーター（hyperparameter）で、`latent_dim` を小さくしすぎるとモデリング性能が低下する可能性があります。同様に、GQA で KV ヘッド数を減らすとメモリは節約できますが、モデルの品質に影響する可能性があります。
 
-The savings when using MLA over MHA are further shown in the plot below for different `latent_dim` values as a function of the context length:
+`latent_dim` の値ごとに、コンテキスト長（context length）を変数として MLA を MHA の代わりに使ったときの節約量をさらに示したのが、下のプロットです:
 
 &nbsp;
 
@@ -90,22 +90,20 @@ The savings when using MLA over MHA are further shown in the plot below for diff
 
 &nbsp;
 
-You can reproduce the plot via `uv run plot_memory_estimates_mla.py`.
-
-
+このプロットは `uv run plot_memory_estimates_mla.py` で再現できます。
 
 &nbsp;
-## MLA Code Examples
+## MLA のコード例
 
-The [gpt_with_kv_mha.py](gpt_with_kv_mha.py) and [gpt_with_kv_mla.py](gpt_with_kv_mla.py) scripts in this folder provide hands-on examples for comparing the MHA and MLA memory usage in the context of a GPT model implementation. 
+このフォルダーの [gpt_with_kv_mha.py](gpt_with_kv_mha.py) と [gpt_with_kv_mla.py](gpt_with_kv_mla.py) スクリプトでは、GPT モデルの実装において MHA と MLA のメモリ使用量を比較する実践的な例を提供しています。
 
-Here, the MLA code is inspired by the [https://huggingface.co/bird-of-paradise/deepseek-mla](https://huggingface.co/bird-of-paradise/deepseek-mla) implementation.
+ここでの MLA のコードは、[https://huggingface.co/bird-of-paradise/deepseek-mla](https://huggingface.co/bird-of-paradise/deepseek-mla) の実装に着想を得ています。
 
-Note that MLA can also be used in combination with [GQA](../04_gqa), but for simplicity, I this is not done here. (Currently, I am also not aware of a prominent LLM doing this.)
+なお、MLA は [GQA](../04_gqa) と組み合わせて使うこともできますが、簡潔にするため、ここでは行っていません。（現時点で、そうしている有名な LLM を私は知りません。）
 
-Also note that the model is not trained and thus generates nonsensical text. However, you can use it as a drop-in replacement for the standard GPT model in chapters 5-7 and train it.
+このモデルは学習されていないため、意味のないテキストを生成することに注意してください。ただし、第5章から第7章の標準の GPT モデルのドロップイン代替（drop-in replacement）として使用し、学習させることもできます。
 
-Lastly, this implementation uses the KV cache explained in [another bonus section](../03_kv-cache) so the memory savings are more pronounced.
+最後に、この実装では[別の追加教材](../03_kv-cache)で解説している KV キャッシュを使っているため、メモリ節約の効果がより顕著になります。
 
 ```bash
 uv run gpt_with_kv_mha.py \
@@ -127,7 +125,7 @@ uv run gpt_with_kv_mla.py \
 --n_heads 24 \
 --n_layers 12 \
 --emb_dim 768 \
---latent_dim 192 # (768×2)/192 = 8× compression
+--latent_dim 192 # (768×2)/192 = 8倍の圧縮
 
 ...
 
@@ -136,7 +134,7 @@ Time: 487.21 sec
 Max memory allocated: 0.68 GB
 ```
 
-The reason why we are not seeing such a big saving as in the plots above is 2-fold:
+上記のプロットほど大きな節約が見られない理由は 2 つあります:
 
-1. I use a smaller configuration to have the model finish the generation in a reasonable time.
-2. More importantly, we are looking at the whole model here, not just the attention mechanism; the fully-connected layers in the model take up most of the memory (but this is a topic for a separate analysis).
+1. モデルが妥当な時間内に生成を終えられるよう、より小さな構成を使っているためです。
+2. より重要なのは、ここではアテンション機構だけでなくモデル全体を見ているためです。モデル内の全結合層（fully-connected layers）がメモリの大部分を占めています（ただし、これは別の分析のテーマです）。

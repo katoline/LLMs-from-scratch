@@ -1,9 +1,9 @@
-# Chapter 2: Working with Text Data
+# 第2章: テキストデータの扱い
 
-### Main Chapter Code
+### メイン章のコード
 
-- [ch02.ipynb](ch02.ipynb) contains all the code as it appears in the chapter
+- [ch02.ipynb](ch02.ipynb) には、章に掲載されているすべてのコードが含まれています
 
-### Optional Code
+### オプションのコード
 
-- [dataloader.ipynb](dataloader.ipynb) is a minimal notebook with the main data loading pipeline implemented in this chapter
+- [dataloader.ipynb](dataloader.ipynb) は、この章で実装するメインのデータ読み込みパイプラインをまとめた最小構成のノートブックです

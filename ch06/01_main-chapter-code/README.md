@@ -1,14 +1,13 @@
-# Chapter 6: Finetuning for Classification
+# 第6章: 分類のためのファインチューニング
 
-### Main Chapter Code
+### メイン章のコード
 
-- [ch06.ipynb](ch06.ipynb) contains all the code as it appears in the chapter
-- [previous_chapters.py](previous_chapters.py)  is a Python module that contains the GPT model we coded and trained in previous chapters, alongside many utility functions, which we reuse in this chapter
-- [gpt_download.py](gpt_download.py) contains the utility functions for downloading the pretrained GPT model weights
-- [exercise-solutions.ipynb](exercise-solutions.ipynb) contains the exercise solutions for this chapter
+- [ch06.ipynb](ch06.ipynb) には、章に掲載されているすべてのコードが含まれています
+- [previous_chapters.py](previous_chapters.py) は、前の章で実装して学習した GPT モデルと、この章で再利用する多くのユーティリティ関数を含む Python モジュールです
+- [gpt_download.py](gpt_download.py) には、事前学習済みの GPT モデルの重みをダウンロードするためのユーティリティ関数が含まれています
+- [exercise-solutions.ipynb](exercise-solutions.ipynb) には、この章の演習問題の解答が含まれています
 
-### Optional Code
+### オプションのコード
 
-- [load-finetuned-model.ipynb](load-finetuned-model.ipynb) is a standalone Jupyter notebook to load the finetuned model we created in this chapter
-- [gpt_class_finetune.py](gpt_class_finetune.py) is a standalone Python script file with the code that we implemented in [ch06.ipynb](ch06.ipynb) to finetune the GPT model (you can think of it as a chapter summary)
-
+- [load-finetuned-model.ipynb](load-finetuned-model.ipynb) は、この章で作成したファインチューニング済みモデルを読み込むためのスタンドアローンの Jupyter ノートブックです
+- [gpt_class_finetune.py](gpt_class_finetune.py) は、[ch06.ipynb](ch06.ipynb) で実装した GPT モデルをファインチューニングするコードをまとめたスタンドアローンの Python スクリプトファイルです（この章の要約と考えるとよいでしょう）

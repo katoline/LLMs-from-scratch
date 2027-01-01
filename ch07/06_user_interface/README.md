@@ -1,39 +1,39 @@
-# Building a User Interface to Interact With the Instruction Finetuned GPT Model
+# 指示でファインチューニングした GPT モデルと対話するためのユーザーインターフェースの構築
 
 
 
-This bonus folder contains code for running a ChatGPT-like user interface to interact with the instruction finetuned GPT from chapter 7, as shown below.
+この追加教材フォルダーには、下に示すように、第7章の指示でファインチューニングした GPT と対話するための ChatGPT のようなユーザーインターフェースを実行するコードが含まれています。
 
 
 
-![Chainlit UI example](https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/chainlit/chainlit-sft.webp?2)
+![Chainlit のユーザーインターフェースの例](https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/chainlit/chainlit-sft.webp?2)
 
 
 
-To implement this user interface, we use the open-source [Chainlit Python package](https://github.com/Chainlit/chainlit).
+このユーザーインターフェースを実装するために、オープンソースの [Chainlit Python パッケージ](https://github.com/Chainlit/chainlit) を使用します。
 
 &nbsp;
-## Step 1: Install dependencies
+## ステップ 1: 依存関係をインストールする
 
-First, we install the `chainlit` package via
+まず、次のコマンドで `chainlit` パッケージをインストールします。
 
 ```bash
 pip install chainlit
 ```
 
-(Alternatively, execute `pip install -r requirements-extra.txt`.)
+（代わりに `pip install -r requirements-extra.txt` を実行してもかまいません。）
 
 &nbsp;
-## Step 2: Run `app` code
+## ステップ 2: `app` コードを実行する
 
-The [`app.py`](app.py) file contains the UI code. Open and inspect this file to learn more.
+[`app.py`](app.py) ファイルには UI のコードが含まれています。詳細を知るには、このファイルを開いて確認してください。
 
-This file loads and uses the GPT-2 weights we generated in chapter 7. This requires that you execute the [`../01_main-chapter-code/ch07.ipynb`](../01_main-chapter-code/ch07.ipynb) file first.
+このファイルは、第7章で生成した GPT-2 の重みを読み込んで使用します。そのためには、先に [`../01_main-chapter-code/ch07.ipynb`](../01_main-chapter-code/ch07.ipynb) を実行しておく必要があります。
 
-Execute the following command from the terminal to start the UI server:
+UI サーバーを起動するには、ターミナルから次のコマンドを実行します:
 
 ```bash
 chainlit run app.py
 ```
 
-Running commands above should open a new browser tab where you can interact with the model. If the browser tab does not open automatically, inspect the terminal command and copy the local address into your browser address bar (usually, the address is `http://localhost:8000`).
+上記のコマンドを実行すると、新しいブラウザータブが開き、モデルと対話できるはずです。ブラウザータブが自動的に開かない場合は、ターミナルのコマンド出力を確認し、ローカルアドレスをブラウザーのアドレスバーにコピーしてください（通常、アドレスは `http://localhost:8000` です）。

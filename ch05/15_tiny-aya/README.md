@@ -1,57 +1,56 @@
-# Tiny Aya 3.35B From Scratch
+# Tiny Aya 3.35B をゼロから実装
 
-Tiny Aya is a new, "small" LLM by Cohere that is said to be the "most capable multi-lingual open-weight model" at the 3B parameter size class. (Tiny Aya outperforms Qwen3-4B, Gemma 3 4B, and Ministral 3 3B according to the [announcement post](https://cohere.com/blog/cohere-labs-tiny-aya)).
+Tiny Aya は Cohere による新しい「小型」LLM で、3B パラメーター規模のクラスで「最も高性能な多言語オープンウェイトモデル」と言われています（[発表記事](https://cohere.com/blog/cohere-labs-tiny-aya) によると、Tiny Aya は Qwen3-4B、Gemma 3 4B、Ministral 3 3B を上回る性能です）。
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/tiny-aya/01.webp">
 
 
 
-This is a great model to run and experiment with locally. The only caveat is that while it's an open-weight model, its licensing terms are relatively restricted and only allow non-commercial use.
+ローカルで実行して試すのに適した優れたモデルです。唯一の注意点は、オープンウェイトモデルでありながら、ライセンス条件が比較的厳しく、非商用利用のみが許可されていることです。
 
-That aside, Arya is a 3.35B parameter model that comes in several flavors that are useful for
-personal and (non-commercial) research use:
+それはさておき、Arya は 3.35B パラメーターのモデルで、個人利用や（非商用の）研究利用に役立ついくつかのバリエーションがあります:
 
-  - [tiny-aya-base](https://huggingface.co/CohereLabs/tiny-aya-base) (base model)
-  - [tiny-aya-global](https://huggingface.co/CohereLabs/tiny-aya-global) (best balance across languages and regions; notebook default)
-  - [tiny-aya-fire](https://huggingface.co/CohereLabs/tiny-aya-fire) (optimized for South Asian languages)
-  - [tiny-aya-water](https://huggingface.co/CohereLabs/tiny-aya-water) (optimized for European and Asia Pacific languages)
-  - [tiny-aya-earth](https://huggingface.co/CohereLabs/tiny-aya-earth) (optimized for West Asian and African languages)
-
+  - [tiny-aya-base](https://huggingface.co/CohereLabs/tiny-aya-base)（ベースモデル）
+  - [tiny-aya-global](https://huggingface.co/CohereLabs/tiny-aya-global)（言語と地域のバランスが最も良いモデル。ノートブックのデフォルト）
+  - [tiny-aya-fire](https://huggingface.co/CohereLabs/tiny-aya-fire)（南アジアの言語に最適化）
+  - [tiny-aya-water](https://huggingface.co/CohereLabs/tiny-aya-water)（ヨーロッパおよびアジア太平洋の言語に最適化）
+  - [tiny-aya-earth](https://huggingface.co/CohereLabs/tiny-aya-earth)（西アジアおよびアフリカの言語に最適化）
 
 
-More specifically, here's a list of languages the models are optimized for:
 
-| Region           | Languages                                                    | Optimized Model |
+より具体的には、各モデルが最適化の対象としている言語の一覧です:
+
+| 地域           | 言語                                                    | 最適化されたモデル |
 | ---------------- | ------------------------------------------------------------ | --------------- |
-| **Asia Pacific** | Traditional Chinese, Cantonese, Vietnamese, Tagalog, Javanese, Khmer, Thai, Burmese, Malay, Korean, Lao, Indonesian, Simplified Chinese, Japanese | tiny-aya-water  |
-| **Africa**       | Zulu, Amharic, Hausa, Igbo, Swahili, Xhosa, Wolof, Shona, Yoruba, Nigerian Pidgin, Malagasy | tiny-aya-earth  |
-| **South Asia**   | Telugu, Marathi, Bengali, Tamil, Hindi, Punjabi, Gujarati, Urdu, Nepali | tiny-aya-fire   |
-| **Europe**       | Catalan, Galician, Dutch, Danish, Finnish, Czech, Portuguese, French, Lithuanian, Slovak, Basque, English, Swedish, Polish, Spanish, Slovenian, Ukrainian, Greek, Bokmål, Romanian, Serbian, German, Italian, Russian, Irish, Hungarian, Bulgarian, Croatian, Estonian, Latvian, Welsh | tiny-aya-water  |
-| **West Asia**    | Arabic, Maltese, Turkish, Hebrew, Persian                    | tiny-aya-earth  |
+| **アジア太平洋** | 繁体字中国語、広東語、ベトナム語、タガログ語、ジャワ語、クメール語、タイ語、ビルマ語、マレー語、韓国語、ラオ語、インドネシア語、簡体字中国語、日本語 | tiny-aya-water  |
+| **アフリカ**       | ズールー語、アムハラ語、ハウサ語、イボ語、スワヒリ語、コサ語、ウォロフ語、ショナ語、ヨルバ語、ナイジェリア・ピジン、マラガシ語 | tiny-aya-earth  |
+| **南アジア**   | テルグ語、マラーティー語、ベンガル語、タミル語、ヒンディー語、パンジャブ語、グジャラート語、ウルドゥー語、ネパール語 | tiny-aya-fire   |
+| **ヨーロッパ**       | カタルーニャ語、ガリシア語、オランダ語、デンマーク語、フィンランド語、チェコ語、ポルトガル語、フランス語、リトアニア語、スロバキア語、バスク語、英語、スウェーデン語、ポーランド語、スペイン語、スロベニア語、ウクライナ語、ギリシャ語、ブークモール、ルーマニア語、セルビア語、ドイツ語、イタリア語、ロシア語、アイルランド語、ハンガリー語、ブルガリア語、クロアチア語、エストニア語、ラトビア語、ウェールズ語 | tiny-aya-water  |
+| **西アジア**    | アラビア語、マルタ語、トルコ語、ヘブライ語、ペルシア語                    | tiny-aya-earth  |
 
 
-Architecture-wise, Tiny Aya is a classic decoder-style transformer with a few noteworthy modifications (besides the obvious ones like SwiGLU and Grouped Query Attention):
+アーキテクチャー（architecture）的には、Tiny Aya は古典的なデコーダー型トランスフォーマーに、いくつか注目すべき変更を加えたものです（SwiGLU やグループ化クエリ アテンション（Grouped Query Attention）など明白なものを除く）:
 
-1. **Parallel transformer blocks.** A parallel transformer block computes attention and MLP from the same normalized input, then adds both to the residual in one step. I assume this is to reduce serial dependencies inside a layer to improve computational throughput.
+1. **並列トランスフォーマーブロック。** 並列トランスフォーマーブロックでは、同じ正規化済み入力を基にアテンション（attention）と MLP を計算し、その両方を 1 ステップで残差（residual）に加算します。これは、層内の逐次依存を減らして計算スループットを向上させるためだと考えられます。
 
-2. **Sliding window attention.** Specifically, it uses a 3:1 local:global ratio similar to Arcee Trinity and Olmo 3. The window size is also 4096. Also, similar to Arcee, the sliding window layers use RoPE whereas the full attention layers use NoPE.
+2. **スライディングウィンドウアテンション（sliding-window attention）。** 具体的には、Arcee Trinity や Olmo 3 と同様にローカルとグローバルの比率を 3:1 にしています。ウィンドウサイズも 4096 です。また、Arcee と同様に、スライディングウィンドウ層では RoPE を使い、フルアテンション層では NoPE を使います。
 
-3. **LayerNorm.** Most architectures moved to RMSNorm as it's computationally a bit cheaper and performs well. Tiny Aya is keeping it more classic with a modified version of LayerNorm (the implementation here is like standard LayerNorm but without shift, i.e., bias, parameter).
+3. **LayerNorm。** 多くのアーキテクチャーは、計算コストがやや低く性能も良好な RMSNorm に移行しました。Tiny Aya はより古典的な方式を保ち、LayerNorm を変更したバージョンを使っています（ここでの実装は標準的な LayerNorm から shift、つまりバイアスのパラメーターを除いたものです）。
 
 
 
 &nbsp;
-## Files
+## ファイル
 
-The [standalone-tiny-aya.ipynb](standalone-tiny-aya.ipynb) is a standalone Jupyter notebook that implements the Tiny Aya architecture and loads the pre-trained weights.
+[standalone-tiny-aya.ipynb](standalone-tiny-aya.ipynb) は、Tiny Aya のアーキテクチャーを実装し、事前学習済みの重みを読み込むスタンドアロン Jupyter ノートブックです。
 
 
-The alternative [standalone-tiny-aya-plus-kvcache.ipynb](standalone-tiny-aya-plus-kv-cache.ipynb) notebook adds a KV cache for better runtime performance (but adds more code complexity). To learn more about KV caching, see my [Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) article.
+代替の [standalone-tiny-aya-plus-kvcache.ipynb](standalone-tiny-aya-plus-kv-cache.ipynb) ノートブックは、実行性能を高めるために KV キャッシュ（KV cache）を追加しています（ただし、コードの複雑さは増します）。KV キャッシュについて詳しくは、[Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) の記事を参照してください。
 
 
 <br>
 
-To learn more about the architecture differences and read about comparisons with other architectures, see my [The Big LLM Architecture Comparison: From DeepSeek-V3 to Kimi K2: A Look At Modern LLM Architecture Design](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison) article.
+アーキテクチャーの違いや他のアーキテクチャーとの比較について詳しくは、[The Big LLM Architecture Comparison: From DeepSeek-V3 to Kimi K2: A Look At Modern LLM Architecture Design](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison) の記事を参照してください。
 
 
 

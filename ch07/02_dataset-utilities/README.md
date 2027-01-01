@@ -1,8 +1,8 @@
-# Chapter 7: Finetuning to Follow Instructions
+# 第7章: 指示に従うためのファインチューニング
 
-This folder contains utility code that can be used for preparing an instruction dataset.
+このフォルダーには、指示データセットを準備するために使えるユーティリティコードが含まれています。
 
-Install the additional package requirements via:
+追加のパッケージ要件をインストールするには、次のコマンドを実行します:
 
 ```bash
 pip install -r requirements-extra.txt
@@ -12,9 +12,9 @@ pip install -r requirements-extra.txt
 
 
 
-### Finding Near Duplicates
+### ほぼ重複する項目の検出
 
-The `find-near-duplicates.py` function can be used to identify duplicates and near-duplicates in an instruction dataset. For example,
+`find-near-duplicates.py` 関数は、指示データセット内の重複やほぼ重複する項目を特定するために使えます。例:
 
 
 
@@ -60,21 +60,21 @@ Duplicate pair found with similarity 1.00:
 ```
 
 &nbsp;
-You can use the `--threshold` setting with a value between 0 and 1 to decrease or increase the sensitivity.
-The default threshold is 0.9.
+`--threshold` 設定で 0 から 1 の値を指定すると、感度を下げたり上げたりできます。
+デフォルトのしきい値は 0.9 です。
 
 
 
 &nbsp;
- ## Creating Passive Voice Entries
+ ## 受動態エントリーの作成
 
- - The [create-passive-voice-entries.ipynb](create-passive-voice-entries.ipynb) notebook uses OpenAI's GPT-4 to create "passive voice" entries for an instruction dataset, as shown in the example below
+ - [create-passive-voice-entries.ipynb](create-passive-voice-entries.ipynb) ノートブックは、下の例に示すように、OpenAI の GPT-4 を使って指示データセットの「受動態（passive voice）」エントリーを作成します
 
  ```python
  {  
     'instruction': 'Identify the verb in the following sentence',
     'input': 'The cat sleeps on the couch.',
     'output': 'The verb in the sentence is "sleeps."',
-    'output_2': 'The sentence is "sleeps."'   #  <---- Newly created entry
+    'output_2': 'The sentence is "sleeps."'   #  <---- 新しく作成されたエントリー
  }  
  ```
