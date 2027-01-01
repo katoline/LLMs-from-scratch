@@ -27,9 +27,9 @@ def copy_weights(from_mha, to_mha):
 @pytest.mark.parametrize(
     "d_in,d_out,batch,seq_len,num_heads,seed",
     [
-        (768, 768, 2, 4, 12, 123),  # d_in == d_out
-        (768, 1536, 2, 4, 12, 456),  # d_in != d_out
-        (1024, 512, 2, 4, 8, 789),   # d_in > d_out
+        (768, 768, 2, 4, 12, 123),  # d_in == d_out（入力次元と出力次元が等しい）
+        (768, 1536, 2, 4, 12, 456),  # d_in != d_out（入力次元と出力次元が異なる）
+        (1024, 512, 2, 4, 8, 789),   # d_in > d_out（入力次元が出力次元より大きい）
     ],
 )
 def test_mha_einsum_matches_ch03(d_in, d_out, batch, seq_len, num_heads, seed, import_notebook_defs):
@@ -90,7 +90,7 @@ def test_sdpa_without_flash_does_not_attend_to_future_tokens(import_notebook_def
 def test_flex_attention_reuses_causal_masks(monkeypatch, import_notebook_defs):
     flex = pytest.importorskip("torch.nn.attention.flex_attention")
     create_mask = Mock(wraps=flex.create_block_mask)
-    # The notebook imports the FlexAttention functions only on CUDA.
+    # ノートブックは CUDA 上でのみ FlexAttention の関数をインポートする。
     monkeypatch.setattr(import_notebook_defs, "create_block_mask", create_mask, raising=False)
     monkeypatch.setattr(import_notebook_defs, "flex_attention", flex.flex_attention, raising=False)
 

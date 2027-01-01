@@ -1,20 +1,20 @@
-# Qwen3.5 0.8B From Scratch
+# Qwen3.5 0.8B をゼロから実装
 
-This folder contains a from-scratch style implementation of [Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B).
+このフォルダーには、[Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) をゼロから実装したスタイルのコードが含まれています。
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/qwen3.5/03.webp">
 
-Qwen3.5 is based on the Qwen3-Next architecture, which I described in more detail in section [2. (Linear) Attention Hybrids](https://magazine.sebastianraschka.com/i/177848019/2-linear-attention-hybrids) of my [Beyond Standard LLMs](https://magazine.sebastianraschka.com/p/beyond-standard-llms) article
+Qwen3.5 は Qwen3-Next アーキテクチャー（architecture）に基づいており、[Beyond Standard LLMs](https://magazine.sebastianraschka.com/p/beyond-standard-llms) の記事の [2. (Linear) Attention Hybrids](https://magazine.sebastianraschka.com/i/177848019/2-linear-attention-hybrids) セクションでより詳しく説明しています
 
 <a href="https://magazine.sebastianraschka.com/p/beyond-standard-llms"><img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/qwen3.5/02.webp" width="500px"></a>
 
-Note that Qwen3.5 alternates `linear_attention` and `full_attention` layers.  
-The notebooks keep the full model flow readable while reusing the linear-attention building blocks from the [qwen3_5_transformers.py](qwen3_5_transformers.py), which contains the linear attention code from Hugging Face under an Apache version 2.0 open source license.
+Qwen3.5 は `linear_attention` 層と `full_attention` 層を交互に組み合わせていることに注意してください。  
+ノートブックはモデル全体の流れを読みやすく保ちつつ、[qwen3_5_transformers.py](qwen3_5_transformers.py) の線形アテンション（linear attention）の構成要素を再利用しています。このファイルには、Apache License 2.0 のオープンソースライセンスのもとで Hugging Face の線形アテンションのコードが含まれています。
 
 &nbsp;
-## Files
+## ファイル
 
-- [qwen3.5.ipynb](qwen3.5.ipynb): Main Qwen3.5 0.8B notebook implementation.
-- [qwen3.5-plus-kv-cache.ipynb](qwen3.5-plus-kv-cache.ipynb): Same model with KV-cache decoding for efficiency.
-- [qwen3_5_transformers.py](qwen3_5_transformers.py): Some helper components from Hugging Face Transformers used for Qwen3.5 linear attention.
+- [qwen3.5.ipynb](qwen3.5.ipynb): Qwen3.5 0.8B のメインノートブック実装です。
+- [qwen3.5-plus-kv-cache.ipynb](qwen3.5-plus-kv-cache.ipynb): 効率化のため KV キャッシュ（KV cache）によるデコードを追加した同じモデルです。
+- [qwen3_5_transformers.py](qwen3_5_transformers.py): Qwen3.5 の線形アテンションに使う Hugging Face Transformers の補助コンポーネントです。
 

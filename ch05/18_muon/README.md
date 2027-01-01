@@ -1,22 +1,22 @@
-# Muon Optimizer
+# Muon オプティマイザー
 
-This bonus material illustrates how to use PyTorch's Muon optimizer with the GPT model training setup.
-
-&nbsp;
-## Introduction
-
-Muon (["Muon is Scalable for LLM Training"](https://arxiv.org/abs/2502.16982)) is a relatively new optimizer for training LLMs' large 2D weight matrices that dominate transformer blocks, such as attention projections, feed-forward projections, and the output head. Parameters that are not good Muon targets, such as embeddings, biases, and normalization parameters, are typically kept on AdamW, though.
-
-Concretely, that means:
-
-1. Use Muon for trainable 2D parameters that do not belong to embedding layers.
-2. Use AdamW for embeddings, biases, normalization parameters, and other non-2D parameters.
-3. Learning rate-wise, e.g., try starting with `lr=1e-4` for Muon, `lr=5e-5` for AdamW, `weight_decay=0.1`, and `adjust_lr_fn="match_rms_adamw"` for Muon.
+この追加教材では、GPT モデルの学習環境で PyTorch の Muon オプティマイザーを使う方法を説明します。
 
 &nbsp;
-## Code Examples
+## はじめに
 
-The [gpt_train.py](gpt_train.py) script is the baseline script from chapter 5:
+Muon（[「Muon is Scalable for LLM Training」](https://arxiv.org/abs/2502.16982)）は、アテンション（attention）の射影（projection）、フィードフォワード（feed-forward）の射影、出力ヘッドなど、トランスフォーマーブロックの大部分を占める LLM の大きな 2 次元の重み行列を学習するための比較的新しいオプティマイザーです。ただし、埋め込み（embedding）、バイアス、正規化パラメーター（normalization parameter）など、Muon の対象として適さないパラメーターは、通常 AdamW のまま使われます。
+
+具体的には、次のようになります:
+
+1. 埋め込み層に属さない、学習対象の 2 次元パラメーターには Muon を使います。
+2. 埋め込み、バイアス、正規化パラメーター、その他の 2 次元以外のパラメーターには AdamW を使います。
+3. 学習率（learning rate）については、たとえば Muon では `lr=1e-4`、AdamW では `lr=5e-5`、`weight_decay=0.1`、Muon では `adjust_lr_fn="match_rms_adamw"` から始めてみるとよいでしょう。
+
+&nbsp;
+## コード例
+
+[gpt_train.py](gpt_train.py) は第5章のベースラインスクリプトです:
 
 ```bash
 uv run gpt_train.py
@@ -55,9 +55,9 @@ Every effort moves you?"  "Yes--quite insensible to the irony. She wanted him vi
 
 <br>
 
-The alternative [gpt_train_muon.py](gpt_train_muon.py) script starts from the same model implementation but uses Muon (in addition to AdamW).
+代替の [gpt_train_muon.py](gpt_train_muon.py) スクリプトは同じモデル実装から出発しますが、AdamW に加えて Muon を使います。
 
-I recommend looking at a file diff between [gpt_train.py](gpt_train.py) and [gpt_train_muon.py](gpt_train_muon.py) to quickly see how Muon is implemented here.
+[gpt_train.py](gpt_train.py) と [gpt_train_muon.py](gpt_train_muon.py) のファイル差分を見ると、ここでの Muon の実装方法をすぐに確認できるのでおすすめです。
 
 ```bash
 uv run gpt_train_muon.py
@@ -171,4 +171,4 @@ Ep 10 (Step 000085): Train loss 0.103, Val loss 11.816
 Every effort moves you?"  "Yes--quite insensible to the irony. She wanted him vindicated--and by me!"  He laughed again, and threw back his glory, and my elbow and continued to wander up and down the room, stopping now
 ```
 
-By the way, this is not meant to be a meaningful language-modeling benchmark. The model is randomly initialized and trained for one epoch on a tiny repeated text snippet only so the optimizer path is easy to inspect and quick to run.
+なお、これは意味のある言語モデリングのベンチマークを意図したものではありません。モデルはランダムに初期化され、オプティマイザーの挙動を確認しやすく実行時間も短くするために、小さな繰り返しのテキスト断片で 1 エポックだけ学習しています。

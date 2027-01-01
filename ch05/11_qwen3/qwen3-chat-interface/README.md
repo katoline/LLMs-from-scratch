@@ -1,8 +1,8 @@
-# Qwen3 From Scratch with Chat Interface
+# チャットインターフェースを使った Qwen3 のゼロからの実装
 
 
 
-This bonus folder contains code for running a ChatGPT-like user interface to interact with the pretrained Qwen3 model.
+この追加教材フォルダーには、事前学習済みの Qwen3 モデルと対話するための ChatGPT 風のユーザーインターフェースを実行するコードが含まれています。
 
 
 
@@ -10,18 +10,18 @@ This bonus folder contains code for running a ChatGPT-like user interface to int
 
 
 
-To implement this user interface, we use the open-source [Chainlit Python package](https://github.com/Chainlit/chainlit).
+このユーザーインターフェースの実装には、オープンソースの [Chainlit Python package](https://github.com/Chainlit/chainlit) を使用します。
 
 &nbsp;
-## Step 1: Install dependencies
+## ステップ 1: 依存パッケージのインストール
 
-First, we install the `chainlit` package and dependencies from the [requirements-extra.txt](requirements-extra.txt) list via
+まず、[requirements-extra.txt](requirements-extra.txt) に記載された `chainlit` パッケージと依存パッケージを次のコマンドでインストールします:
 
 ```bash
 pip install -r requirements-extra.txt
 ```
 
-Or, if you are using `uv`:
+`uv` を使っている場合は次のコマンドです:
 
 ```bash
 uv pip install -r requirements-extra.txt
@@ -31,25 +31,25 @@ uv pip install -r requirements-extra.txt
 
 &nbsp;
 
-## Step 2: Run `app` code
+## ステップ 2: `app` コードの実行
 
-This folder contains 2 files:
+このフォルダーには 2 つのファイルがあります:
 
-1. [`qwen3-chat-interface.py`](qwen3-chat-interface.py): This file loads and uses the Qwen3 0.6B model in thinking mode. 
-2. [`qwen3-chat-interface-multiturn.py`](qwen3-chat-interface-multiturn.py): The same as above, but configured to remember the message history.
+1. [`qwen3-chat-interface.py`](qwen3-chat-interface.py): Qwen3 0.6B モデルを thinking モードで読み込んで使用するファイルです。 
+2. [`qwen3-chat-interface-multiturn.py`](qwen3-chat-interface-multiturn.py): 上と同じですが、メッセージ履歴を記憶するように設定されています。
 
-(Open and inspect these files to learn more.)
+（詳しく知るには、これらのファイルを開いて確認してください。）
 
-Run one of the following commands from the terminal to start the UI server:
+ターミナルから次のいずれかのコマンドを実行して UI サーバーを起動します:
 
 ```bash
 chainlit run qwen3-chat-interface.py
 ```
 
-or, if you are using `uv`:
+`uv` を使っている場合は次のコマンドです:
 
 ```bash
 uv run chainlit run qwen3-chat-interface.py
 ```
 
-Running one of the commands above should open a new browser tab where you can interact with the model. If the browser tab does not open automatically, inspect the terminal command and copy the local address into your browser address bar (usually, the address is `http://localhost:8000`).
+上記のいずれかのコマンドを実行すると、ブラウザーの新しいタブが開き、モデルと対話できます。ブラウザーのタブが自動で開かない場合は、ターミナルの出力を確認し、ローカルアドレスをブラウザーのアドレスバーにコピーしてください（通常、アドレスは `http://localhost:8000` です）。

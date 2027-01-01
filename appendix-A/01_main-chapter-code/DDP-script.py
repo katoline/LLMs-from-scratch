@@ -3,13 +3,13 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# Appendix A: Introduction to PyTorch (Part 3)
+# 付録 A: PyTorch 入門（パート 3）
 
 import torch
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 
-# NEW imports:
+# 追加のインポート:
 import os
 import platform
 import torch.multiprocessing as mp
@@ -18,29 +18,29 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.distributed import init_process_group, destroy_process_group
 
 
-# NEW: function to initialize a distributed process group (1 process / GPU)
-# this allows communication among processes
+# 追加: 分散プロセスグループを初期化する関数（1 プロセス / 1 GPU）
+# これによりプロセス間で通信できるようになる
 def ddp_setup(rank, world_size):
     """
-    Arguments:
-        rank: a unique process ID
-        world_size: total number of processes in the group
+    引数:
+        rank: プロセスごとに一意な ID
+        world_size: グループ内のプロセス総数
     """
-    # rank of machine running rank:0 process
-    # here, we assume all GPUs are on the same machine
+    # rank 0 のプロセスを実行するマシンのアドレス
+    # ここでは、すべての GPU が同じマシン上にあると仮定する
     os.environ["MASTER_ADDR"] = "localhost"
-    # any free port on the machine
+    # そのマシン上の空いている任意のポート
     os.environ["MASTER_PORT"] = "12345"
 
-    # initialize process group
+    # プロセスグループを初期化する
     if platform.system() == "Windows":
-        # Disable libuv because PyTorch for Windows isn't built with support
+        # Windows 版 PyTorch は libuv に対応してビルドされていないため無効にする
         os.environ["USE_LIBUV"] = "0"
-        # Windows users may have to use "gloo" instead of "nccl" as backend
-        # gloo: Facebook Collective Communication Library
+        # Windows ユーザーはバックエンドとして "nccl" ではなく "gloo" を使う必要がある場合がある
+        # gloo: Facebook の集合通信ライブラリ（Collective Communication Library）
         init_process_group(backend="gloo", rank=rank, world_size=world_size)
     else:
-        # nccl: NVIDIA Collective Communication Library
+        # nccl: NVIDIA の集合通信ライブラリ（Collective Communication Library）
         init_process_group(backend="nccl", rank=rank, world_size=world_size)
 
     torch.cuda.set_device(rank)
@@ -65,15 +65,15 @@ class NeuralNetwork(torch.nn.Module):
         super().__init__()
 
         self.layers = torch.nn.Sequential(
-            # 1st hidden layer
+            # 第 1 隠れ層
             torch.nn.Linear(num_inputs, 30),
             torch.nn.ReLU(),
 
-            # 2nd hidden layer
+            # 第 2 隠れ層
             torch.nn.Linear(30, 20),
             torch.nn.ReLU(),
 
-            # output layer
+            # 出力層
             torch.nn.Linear(20, num_outputs),
         )
 
@@ -98,7 +98,7 @@ def prepare_dataset():
     ])
     y_test = torch.tensor([0, 1])
 
-    # Uncomment these lines to increase the dataset size to run this script on up to 8 GPUs:
+    # 最大 8 台の GPU でこのスクリプトを実行できるようにデータセットを増やすには、以下の行のコメントを外す:
     # factor = 4
     # X_train = torch.cat([X_train + torch.randn_like(X_train) * 0.1 for _ in range(factor)])
     # y_train = y_train.repeat(factor)
@@ -111,11 +111,11 @@ def prepare_dataset():
     train_loader = DataLoader(
         dataset=train_ds,
         batch_size=2,
-        shuffle=False,  # NEW: False because of DistributedSampler below
+        shuffle=False,  # 追加: 後述の DistributedSampler を使うため False にする
         pin_memory=True,
         drop_last=True,
-        # NEW: chunk batches across GPUs without overlapping samples:
-        sampler=DistributedSampler(train_ds)  # NEW
+        # 追加: サンプルが重複しないようにバッチを GPU 間で分割する:
+        sampler=DistributedSampler(train_ds)  # 追加
     )
     test_loader = DataLoader(
         dataset=test_ds,
@@ -125,35 +125,35 @@ def prepare_dataset():
     return train_loader, test_loader
 
 
-# NEW: wrapper
+# 追加: ラッパー
 def main(rank, world_size, num_epochs):
 
-    ddp_setup(rank, world_size)  # NEW: initialize process groups
+    ddp_setup(rank, world_size)  # 追加: プロセスグループを初期化する
 
     train_loader, test_loader = prepare_dataset()
     model = NeuralNetwork(num_inputs=2, num_outputs=2)
     model.to(rank)
     optimizer = torch.optim.SGD(model.parameters(), lr=0.5)
 
-    model = DDP(model, device_ids=[rank])  # NEW: wrap model with DDP
-    # the core model is now accessible as model.module
+    model = DDP(model, device_ids=[rank])  # 追加: モデルを DDP でラップする
+    # 元のモデルは model.module としてアクセスできるようになる
 
     for epoch in range(num_epochs):
-        # NEW: Set sampler to ensure each epoch has a different shuffle order
+        # 追加: エポックごとに異なるシャッフル順になるようにサンプラーを設定する
         train_loader.sampler.set_epoch(epoch)
 
         model.train()
         for features, labels in train_loader:
 
-            features, labels = features.to(rank), labels.to(rank)  # New: use rank
+            features, labels = features.to(rank), labels.to(rank)  # 追加: rank を使う
             logits = model(features)
-            loss = F.cross_entropy(logits, labels)  # Loss function
+            loss = F.cross_entropy(logits, labels)  # 損失関数
 
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
 
-            # LOGGING
+            # ログ出力
             print(f"[GPU{rank}] Epoch: {epoch+1:03d}/{num_epochs:03d}"
                   f" | Batchsize {labels.shape[0]:03d}"
                   f" | Train/Val Loss: {loss:.2f}")
@@ -167,7 +167,7 @@ def main(rank, world_size, num_epochs):
         print(f"[GPU{rank}] Test accuracy", test_acc)
 
     ####################################################
-    # NEW (not in the book):
+    # 追加（書籍には掲載されていない）:
     except ZeroDivisionError as e:
         raise ZeroDivisionError(
             f"{e}\n\nThis script is designed for 2 GPUs. You can run it as:\n"
@@ -176,7 +176,7 @@ def main(rank, world_size, num_epochs):
         )
     ####################################################
 
-    destroy_process_group()  # NEW: cleanly exit distributed mode
+    destroy_process_group()  # 追加: 分散モードを終了して後片付けする
 
 
 def compute_accuracy(model, dataloader, device):
@@ -197,16 +197,16 @@ def compute_accuracy(model, dataloader, device):
 
 
 if __name__ == "__main__":
-    # This script may not work for GPUs > 2 due to the small dataset
-    # Run `CUDA_VISIBLE_DEVICES=0,1 python DDP-script.py` if you have GPUs > 2
+    # データセットが小さいため、GPU が 3 台以上ある環境ではこのスクリプトが動作しない場合がある
+    # GPU が 3 台以上ある場合は `CUDA_VISIBLE_DEVICES=0,1 python DDP-script.py` を実行する
     print("PyTorch version:", torch.__version__)
     print("CUDA available:", torch.cuda.is_available())
     print("Number of GPUs available:", torch.cuda.device_count())
     torch.manual_seed(123)
 
-    # NEW: spawn new processes
-    # note that spawn will automatically pass the rank
+    # 追加: 新しいプロセスを起動する
+    # spawn は rank を自動的に渡してくれる点に注意
     num_epochs = 3
     world_size = torch.cuda.device_count()
     mp.spawn(main, args=(world_size, num_epochs), nprocs=world_size)
-    # nprocs=world_size spawns one process per GPU
+    # nprocs=world_size により GPU ごとに 1 つのプロセスを起動する

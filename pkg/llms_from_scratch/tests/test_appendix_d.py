@@ -18,13 +18,13 @@ from torch.utils.data import Subset, DataLoader
 def test_train(tmp_path):
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,    # Vocabulary size
-        "context_length": 256,  # Shortened context length (orig: 1024)
-        "emb_dim": 768,         # Embedding dimension
-        "n_heads": 12,          # Number of attention heads
-        "n_layers": 12,         # Number of layers
-        "drop_rate": 0.1,       # Dropout rate
-        "qkv_bias": False       # Query-key-value bias
+        "vocab_size": 50257,    # 語彙サイズ
+        "context_length": 256,  # 短縮したコンテキスト長（元は 1024）
+        "emb_dim": 768,         # 埋め込み次元
+        "n_heads": 12,          # アテンションヘッドの数
+        "n_layers": 12,         # 層の数
+        "drop_rate": 0.1,       # ドロップアウト率
+        "qkv_bias": False       # クエリ・キー・バリューのバイアス
     }
 
     OTHER_SETTINGS = {
@@ -38,7 +38,7 @@ def test_train(tmp_path):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     ##############################
-    # Download data if necessary
+    # 必要に応じてデータをダウンロードする
     ##############################
 
     file_path = tmp_path / "the-verdict.txt"
@@ -54,17 +54,17 @@ def test_train(tmp_path):
             text_data = file.read()
 
     ##############################
-    # Initialize model
+    # モデルを初期化する
     ##############################
 
     model = GPTModel(GPT_CONFIG_124M)
-    model.to(device)  # no assignment model = model.to(device) necessary for nn.Module classes
+    model.to(device)  # nn.Module クラスでは model = model.to(device) の代入は不要
 
     ##############################
-    # Set up dataloaders
+    # データローダーをセットアップする
     ##############################
 
-    # Train/validation ratio
+    # 学習データと検証データの比率
     train_ratio = 0.90
     split_idx = int(train_ratio * len(text_data))
 
@@ -89,7 +89,7 @@ def test_train(tmp_path):
     )
 
     ##############################
-    # Train model
+    # モデルを学習する
     ##############################
 
     tokenizer = tiktoken.get_encoding("gpt2")
@@ -99,8 +99,8 @@ def test_train(tmp_path):
     val_subset = Subset(val_loader.dataset, range(1))
     one_batch_val_loader = DataLoader(val_subset, batch_size=1)
 
-    peak_lr = 0.001  # this was originally set to 5e-4 in the book by mistake
-    optimizer = torch.optim.AdamW(model.parameters(), lr=peak_lr, weight_decay=0.1)  # the book accidentally omitted the lr assignment
+    peak_lr = 0.001  # 書籍では誤って元々 5e-4 に設定されていた
+    optimizer = torch.optim.AdamW(model.parameters(), lr=peak_lr, weight_decay=0.1)  # 書籍では lr の割り当てが誤って省略されていた
     tokenizer = tiktoken.get_encoding("gpt2")
 
     n_epochs = 6

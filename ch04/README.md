@@ -1,21 +1,23 @@
-# Chapter 4: Implementing a GPT Model from Scratch to Generate Text
+# 第4章: テキストを生成する GPT モデルをゼロから実装する
 
 &nbsp;
-## Main Chapter Code
+## メイン章のコード
 
-- [01_main-chapter-code](01_main-chapter-code) contains the main chapter code.
-
-&nbsp;
-## Bonus Materials
-
-- [02_performance-analysis](02_performance-analysis) contains optional code analyzing the performance of the GPT model(s) implemented in the main chapter
-- [03_kv-cache](03_kv-cache) implements a KV cache to speed up the text generation during inference
-- [07_moe](07_moe) explanation and implementation of Mixture-of-Experts (MoE)
-- [ch05/07_gpt_to_llama](../ch05/07_gpt_to_llama) contains a step-by-step guide for converting a GPT architecture implementation to Llama 3.2 and loads pretrained weights from Meta AI (it might be interesting to look at alternative architectures after completing chapter 4, but you can also save that for after reading chapter 5)
-
+- [01_main-chapter-code](01_main-chapter-code) には、メイン章のコードが含まれています。
 
 &nbsp;
-## Attention Alternatives
+## 追加教材
+
+- [02_performance-analysis](02_performance-analysis) には、メイン章で実装する GPT モデルの性能を分析するオプションのコードが含まれています
+- [03_kv-cache](03_kv-cache) では、推論（inference）中のテキスト生成を高速化する KV キャッシュ（KV cache）を実装しています
+- [07_moe](07_moe) では、混合エキスパート（Mixture-of-Experts、MoE）を解説し、実装しています
+- [ch05/07_gpt_to_llama](../ch05/07_gpt_to_llama) には、GPT アーキテクチャーの実装を Llama 3.2 に変換し、Meta AI の事前学習済みの重み（weights）を読み込むための段階的なガイドが含まれています（第4章を終えた後に別のアーキテクチャーを見てみるのも面白いかもしれませんが、第5章を読んでからにしてもよいでしょう）
+
+
+&nbsp;
+## アテンションの代替手法
+
+<a id="attention-alternatives"></a>
 
 &nbsp;
 
@@ -23,20 +25,20 @@
 
 &nbsp;
 
-- [04_gqa](04_gqa) contains an introduction to Grouped-Query Attention (GQA), which is used by most modern LLMs (Llama 4, gpt-oss, Qwen3, Gemma 3, and many more) as alternative to regular Multi-Head Attention (MHA)
-- [05_mla](05_mla) contains an introduction to Multi-Head Latent Attention (MLA), which is used by DeepSeek V3, as alternative to regular Multi-Head Attention (MHA)
-- [06_swa](06_swa) contains an introduction to Sliding Window Attention (SWA), which is used by Gemma 3 and others
-- [08_deltanet](08_deltanet) explanation of Gated DeltaNet as a popular linear attention variant (used in Qwen3-Next and Kimi Linear)
-- [09_dsa](09_dsa) contains an introduction to DeepSeek Sparse Attention (DSA), which is used by DeepSeek V3.2
-- [10_kv-sharing](10_kv-sharing) contains an introduction to cross-layer KV sharing, which is used by Gemma 4 E2B and E4B to reduce KV-cache memory
+- [04_gqa](04_gqa) では、通常のマルチヘッドアテンション（Multi-Head Attention、MHA）の代替として、ほとんどの現代的な LLM（Llama 4、gpt-oss、Qwen3、Gemma 3 など）で使われているグループ化クエリ・アテンション（Grouped-Query Attention、GQA）を紹介しています
+- [05_mla](05_mla) では、通常のマルチヘッドアテンション（MHA）の代替として、DeepSeek V3 で使われているマルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）を紹介しています
+- [06_swa](06_swa) では、Gemma 3 などで使われているスライディングウィンドウ・アテンション（Sliding Window Attention、SWA）を紹介しています
+- [08_deltanet](08_deltanet) では、人気のある線形アテンション（linear attention）のバリエーションであるゲート付き DeltaNet（Gated DeltaNet）を解説しています（Qwen3-Next や Kimi Linear で使われています）
+- [09_dsa](09_dsa) では、DeepSeek V3.2 で使われている DeepSeek スパースアテンション（DeepSeek Sparse Attention、DSA）を紹介しています
+- [10_kv-sharing](10_kv-sharing) では、Gemma 4 E2B と E4B が KV キャッシュのメモリを減らすために使っている層間 KV 共有（cross-layer KV sharing）を紹介しています
 
 
 &nbsp;
-## More
+## その他
 
-In the video below, I provide a code-along session that covers some of the chapter contents as supplementary material.
+以下の動画では、章の内容の一部を補足資料として扱うコード実装の様子をお届けします。
 
 <br>
 <br>
 
-[![Link to the video](https://img.youtube.com/vi/YSAkgEarBGE/0.jpg)](https://www.youtube.com/watch?v=YSAkgEarBGE)
+[![動画へのリンク](https://img.youtube.com/vi/YSAkgEarBGE/0.jpg)](https://www.youtube.com/watch?v=YSAkgEarBGE)

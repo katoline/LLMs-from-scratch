@@ -1,10 +1,9 @@
-# Chapter 3: Coding Attention Mechanisms
+# 第3章: アテンション（attention）機構の実装
 
-### Main Chapter Code
+### メイン章のコード
 
-- [ch03.ipynb](ch03.ipynb) contains all the code as it appears in the chapter
+- [ch03.ipynb](ch03.ipynb) には、章に掲載されているすべてのコードが含まれています
 
-### Optional Code
+### オプションのコード
 
-- [multihead-attention.ipynb](multihead-attention.ipynb) is a minimal notebook with the main data loading pipeline implemented in this chapter
-
+- [multihead-attention.ipynb](multihead-attention.ipynb) は、この章で実装するメインのデータ読み込みパイプラインをまとめた最小構成のノートブックです

@@ -1,24 +1,24 @@
-# Additional Experiments Classifying the Sentiment of 50k IMDb Movie Reviews
+# 5万件の IMDb 映画レビューの感情を分類する追加実験
 
-## Overview
+## 概要
 
-This folder contains additional experiments to compare the (decoder-style) GPT-2 (2018) model from chapter 6 to encoder-style LLMs like [BERT (2018)](https://arxiv.org/abs/1810.04805), [RoBERTa (2019)](https://arxiv.org/abs/1907.11692), and [ModernBERT (2024)](https://arxiv.org/abs/2412.13663). Instead of using the small SPAM dataset from Chapter 6, we are using the 50k movie review dataset from IMDb ([dataset source](https://ai.stanford.edu/~amaas/data/sentiment/)) with a binary classification objective, predicting whether a reviewer liked the movie or not. This is a balanced dataset, so a random prediction should yield 50% accuracy.
-
-
+このフォルダーには、第6章の（デコーダー型の）GPT-2（2018）モデルを、[BERT（2018）](https://arxiv.org/abs/1810.04805)、[RoBERTa（2019）](https://arxiv.org/abs/1907.11692)、[ModernBERT（2024）](https://arxiv.org/abs/2412.13663) のようなエンコーダー型の LLM と比較するための追加実験が含まれています。第6章の小さな SPAM データセットの代わりに、IMDb の5万件の映画レビューデータセット（[データセットの配布元](https://ai.stanford.edu/~amaas/data/sentiment/)）を使用し、レビュー投稿者が映画を気に入ったかどうかを予測する二値分類（binary classification）を目的としています。このデータセットはクラスの偏りがないため、ランダムに予測すると正解率は 50% になります。
 
 
 
-|         | Model                           | Test accuracy |
+
+
+|         | モデル                           | テスト精度 |
 | ------- | ------------------------------- | ------------- |
-| **1.1** | 124M GPT-2 Baseline             | 91.88%        |
-| **1.2** | 124M GPT-2 Baseline (with Muon) | 92.40%        |
+| **1.1** | 124M GPT-2 ベースライン             | 91.88%        |
+| **1.2** | 124M GPT-2 ベースライン（Muon 使用） | 92.40%        |
 | **2**   | 340M BERT                       | 90.89%        |
 | **3**   | 66M DistilBERT                  | 91.40%        |
 | **4**   | 355M RoBERTa                    | 92.95%        |
 | **5**   | 304M DeBERTa-v3                 | 94.69%        |
 | **6**   | 149M ModernBERT Base            | 93.79%        |
 | **7**   | 395M ModernBERT Large           | 95.07%        |
-| **8**   | Logistic Regression Baseline    | 88.85%        |
+| **8**   | ロジスティック回帰ベースライン    | 88.85%        |
 
 
 
@@ -26,20 +26,20 @@ This folder contains additional experiments to compare the (decoder-style) GPT-2
 
 
 &nbsp;
-## Step 1: Install Dependencies
+## ステップ 1: 依存関係をインストールする
 
-Install the extra dependencies via
+追加の依存関係を次のコマンドでインストールします:
 
 ```bash
 pip install -r requirements-extra.txt
 ```
 
 &nbsp;
-## Step 2: Download Dataset
+## ステップ 2: データセットをダウンロードする
 
-The codes are using the 50k movie reviews from IMDb ([dataset source](https://ai.stanford.edu/~amaas/data/sentiment/)) to predict whether a movie review is positive or negative.
+このコードでは、IMDb の5万件の映画レビュー（[データセットの配布元](https://ai.stanford.edu/~amaas/data/sentiment/)）を使用して、映画レビューがポジティブかネガティブかを予測します。
 
-Run the following code to create the `train.csv`, `validation.csv`, and `test.csv` datasets:
+次のコードを実行して、`train.csv`、`validation.csv`、`test.csv` データセットを作成します:
 
 ```bash
 python download_prepare_dataset.py
@@ -47,12 +47,12 @@ python download_prepare_dataset.py
 
 
 &nbsp;
-## Step 3: Run Models
+## ステップ 3: モデルを実行する
 
 &nbsp;
-### 1) 124M GPT-2 Baseline
+### 1) 124M GPT-2 ベースライン
 
-The 124M GPT-2 model used in chapter 6, starting with pretrained weights, and finetuning all weights:
+第6章で使用した 124M の GPT-2 モデルを、事前学習済みの重みから開始してすべての重みをファインチューニングします:
 
 ```bash
 python train_gpt.py --trainable_layers "all" --num_epochs 1
@@ -76,7 +76,7 @@ Test accuracy: 91.88%
 
 <br>
 
-The alternative [train_gpt_muon.py](train_gpt_muon.py) script runs the same code using PyTorch's new Muon optimizer for non-embedding layers. For more information on Muon, see the original [paper](https://arxiv.org/abs/2502.16982) and [../../ch05/18_muon](../../ch05/18_muon).
+代替スクリプト [train_gpt_muon.py](train_gpt_muon.py) は、同じコードを PyTorch の新しい Muon オプティマイザーで実行します（埋め込み層以外の層が対象です）。Muon の詳細については、元の[論文](https://arxiv.org/abs/2502.16982)と [../../ch05/18_muon](../../ch05/18_muon) を参照してください。
 
 
 ```bash
@@ -98,9 +98,9 @@ Test accuracy: 92.40%
 ```
 
 
-Observation: Muon seems to optimize better/faster but this also leads to more overfitting on the training set here.
+観察: Muon のほうがより良く／速く最適化できるように見えますが、ここではその分、学習セットに対する過学習が増えています。
 
-PS: the training times are not directly comparable as this was run on a different GPU.
+補足: この学習時間は別の GPU で実行したものなので、直接比較できるものではありません。
 
 <br>
 
@@ -112,7 +112,7 @@ PS: the training times are not directly comparable as this was run on a differen
 ### 2) 340M BERT
 
 
-A 340M parameter encoder-style [BERT](https://arxiv.org/abs/1810.04805) model:
+340M パラメーターのエンコーダー型 [BERT](https://arxiv.org/abs/1810.04805) モデルです:
 
 ```bash
 python train_bert_hf.py --trainable_layers "all" --num_epochs 1 --model "bert"
@@ -143,7 +143,7 @@ Test accuracy: 90.89%
 &nbsp;
 ### 3) 66M DistilBERT
 
-A 66M parameter encoder-style [DistilBERT](https://arxiv.org/abs/1910.01108) model (distilled down from a 340M parameter BERT model), starting from the pretrained weights and only training the last transformer block plus output layers:
+340M パラメーターの BERT モデルから蒸留（distillation）して小さくした、66M パラメーターのエンコーダー型 [DistilBERT](https://arxiv.org/abs/1910.01108) モデルです。事前学習済みの重みから開始し、最後のトランスフォーマーブロックと出力層だけを学習します:
 
 
 
@@ -175,7 +175,7 @@ Test accuracy: 91.40%
 &nbsp;
 ### 4) 355M RoBERTa
 
-A 355M parameter encoder-style [RoBERTa](https://arxiv.org/abs/1907.11692) model, starting from the pretrained weights and only training the last transformer block plus output layers:
+355M パラメーターのエンコーダー型 [RoBERTa](https://arxiv.org/abs/1907.11692) モデルです。事前学習済みの重みから開始し、最後のトランスフォーマーブロックと出力層だけを学習します:
 
 
 ```bash
@@ -207,7 +207,7 @@ Test accuracy: 94.69%
 &nbsp;
 ### 5) 304M DeBERTa-v3
 
-A 304M parameter encoder-style [DeBERTa-v3](https://arxiv.org/abs/2111.09543) model. DeBERTa-v3 improves upon earlier versions with disentangled attention and improved position encoding.
+304M パラメーターのエンコーダー型 [DeBERTa-v3](https://arxiv.org/abs/2111.09543) モデルです。DeBERTa-v3 は、分離アテンション（disentangled attention）と改良された位置エンコーディング（position encoding）によって、以前のバージョンから改善されています。
 
 
 ```bash
@@ -241,7 +241,7 @@ Test accuracy: 92.95%
 &nbsp;
 ### 6) 149M ModernBERT Base
 
-[ModernBERT (2024)](https://arxiv.org/abs/2412.13663) is an optimized reimplementation of BERT that incorporates architectural improvements like parallel residual connections and gated linear units (GLUs) to boost efficiency and performance. It maintains BERT’s original pretraining objectives while achieving faster inference and better scalability on modern hardware.
+[ModernBERT（2024）](https://arxiv.org/abs/2412.13663) は、並列残差接続（parallel residual connection）やゲート付き線形ユニット（gated linear unit、GLU）などのアーキテクチャーの改善を取り入れ、効率と性能を高めた BERT の最適化された再実装です。BERT 本来の事前学習目的を維持しつつ、現代的なハードウェアでより高速な推論と優れたスケーラビリティ（scalability）を実現します。
 
 ```bash
 python train_bert_hf.py --trainable_layers "all" --num_epochs 1 --model "modernbert-base"
@@ -275,7 +275,7 @@ Test accuracy: 93.79%
 &nbsp;
 ### 7) 395M ModernBERT Large
 
-Same as above but using the larger ModernBERT variant.
+上記と同じですが、より大きな ModernBERT のバリアントを使用します。
 
 ```bash
 python train_bert_hf.py --trainable_layers "all" --num_epochs 1 --model "modernbert-large"
@@ -310,9 +310,9 @@ Test accuracy: 95.07%
 <br>
 
 &nbsp;
-### 8) Logistic Regression Baseline
+### 8) ロジスティック回帰ベースライン
 
-A scikit-learn [logistic regression](https://sebastianraschka.com/blog/2022/losses-learned-part1.html) classifier as a baseline:
+比較の基準として、scikit-learn の[ロジスティック回帰](https://sebastianraschka.com/blog/2022/losses-learned-part1.html)分類器を使用します:
 
 
 ```bash

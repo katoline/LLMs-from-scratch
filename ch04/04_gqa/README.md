@@ -1,15 +1,15 @@
-# Grouped-Query Attention (GQA)
+# グループ化クエリ・アテンション（Grouped-Query Attention、GQA）
 
-This bonus material illustrates the memory savings when using Grouped-Query Attention (GQA) over regular Multi-Head Attention (MHA).
+この追加教材では、通常のマルチヘッドアテンション（Multi-Head Attention、MHA）の代わりにグループ化クエリ・アテンション（Grouped-Query Attention、GQA）を使ったときのメモリ節約効果を解説します。
 
 &nbsp;
-## Introduction
+## はじめに
 
-Grouped-Query Attention (GQA) has become the new standard replacement for a more compute- and parameter-efficient alternative to Multi-Head Attention (MHA) in recent years. Note that it's not new and goes back to the 2023 [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245). And even the larger variants in the good old Llama 2 series used it.
+ここ数年で、グループ化クエリ・アテンション（Grouped-Query Attention、GQA）は、マルチヘッドアテンション（Multi-Head Attention、MHA）に代わる、計算量とパラメーター数により効率的な新しい標準的な選択肢となりました。ただし、GQA 自体は新しいものではなく、2023 年の論文 [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245) にさかのぼります。また、懐かしの Llama 2 シリーズでも、より大きなバリエーションに使われていました。
 
-Here's a brief GQA summary. Unlike MHA, where each head also has its own set of keys and values, to reduce memory usage, GQA groups multiple heads to share the same key and value projections.
+GQA を簡単にまとめます。MHA では各ヘッド（head）が独自のキー（key）とバリュー（value）のセットを持ちますが、GQA ではメモリ使用量を減らすために、複数のヘッドをグループにまとめ、同じキーとバリューの射影（projection）を共有します。
 
-For example, as further illustrated in the figure below, if there are 3 key-value groups and 6 attention heads, then heads 1 and 2 share one set of keys and values, while heads 3 and 4, as well as heads 5 and 6, share another, respectively.
+たとえば、下の図にも示すように、キー・バリューのグループが 3 つ、アテンションヘッドが 6 つある場合、ヘッド 1 と 2 が 1 つのキーとバリューのセットを共有し、ヘッド 3 と 4、ヘッド 5 と 6 がそれぞれ別のセットを共有します。
 
 &nbsp;
 
@@ -17,24 +17,24 @@ For example, as further illustrated in the figure below, if there are 3 key-valu
 
 &nbsp;
 
-This sharing of keys and values reduces the total number of key and value computations, which leads to lower memory usage and improved efficiency.
+このようにキーとバリューを共有することで、キーとバリューの計算回数の合計が減り、メモリ使用量の削減と効率の向上につながります。
 
-So, to summarize, the core idea behind GQA is to reduce the number of key and value heads by sharing them across multiple query heads. This (1) lowers the model's parameter count and (2) reduces the memory bandwidth usage for key and value tensors during inference since fewer keys and values need to be stored and retrieved from the KV cache.
+まとめると、GQA の中心的な考え方は、キーとバリューのヘッドを複数のクエリ（query）ヘッド間で共有することで、キーとバリューのヘッド数を減らすことです。これにより、(1) モデルのパラメーター数が減り、(2) 推論（inference）時に KV キャッシュ（KV cache）へ保存・取得するキーとバリューが減るため、キーとバリューのテンソルに使うメモリ帯域（memory bandwidth）が削減されます。
 
-While GQA is mainly a computational-efficiency workaround for MHA, ablation studies (such as those in the [original GQA paper](https://arxiv.org/abs/2305.13245) and the [Llama 2 paper](https://arxiv.org/abs/2307.09288)) show it performs comparably to standard MHA in terms of LLM modeling performance.
+GQA は主に MHA の計算効率を改善するための工夫ですが、アブレーション（ablation）研究（[GQA の原論文](https://arxiv.org/abs/2305.13245) や [Llama 2 の論文](https://arxiv.org/abs/2307.09288) にあるようなもの）では、LLM のモデリング性能の点で標準的な MHA と同等に動作することが示されています。
 
-However, this assumes that the number of key-value groups is chosen carefully. In the extreme case where all attention heads share a single key-value group, known as multi-query attention, the memory usage decreases even more drastically but modeling performance can suffer. (And, on the other extreme, if we set the number of key-value groups equal to the number of query heads, we are back at standard multi-head attention.)
+ただし、これはキー・バリューのグループ数を慎重に選ぶことが前提です。すべてのアテンションヘッドが 1 つのキー・バリューグループを共有する極端なケースはマルチクエリ・アテンション（multi-query attention）と呼ばれ、メモリ使用量はさらに劇的に減りますが、モデリング性能が低下する可能性があります。（反対の極端なケースとして、キー・バリューのグループ数をクエリヘッド数と同じにすると、標準のマルチヘッドアテンションに戻ります。）
 
 &nbsp;
-## GQA Memory Savings
+## GQA によるメモリ節約
 
-The memory savings are mostly reflected in the KV storage. We can compute the KV storage size with the following formula:
+メモリの節約は主に KV の保存領域に現れます。KV の保存サイズは次の式で計算できます:
 
 bytes ≈ batch_size × seqlen × (embed_dim / n_heads) × n_layers × 2 (K,V) × bytes_per_elem × n_kv_heads
 
-Here, `n_kv_heads` is the number of key-value heads, which is what `n_kv_groups` specifies in the code (each of the `n_heads` query heads is assigned to one of the `n_kv_groups` key-value heads). So `n_kv_groups=1` corresponds to multi-query attention, and `n_kv_groups=n_heads` recovers standard multi-head attention.
+ここで、`n_kv_heads` はキー・バリューのヘッド数であり、コードでは `n_kv_groups` で指定する値です（`n_heads` 個のクエリヘッドのそれぞれが、`n_kv_groups` 個のキー・バリューヘッドのいずれかに割り当てられます）。したがって、`n_kv_groups=1` はマルチクエリ・アテンションに対応し、`n_kv_groups=n_heads` で標準のマルチヘッドアテンションに戻ります。
 
-You can use the [memory_estimator_gqa.py](memory_estimator_gqa.py) script in this folder to apply this for different model configs to see how much memory you can save by using GQA over MHA:
+このフォルダーの [memory_estimator_gqa.py](memory_estimator_gqa.py) スクリプトを使えば、さまざまなモデル構成に当てはめて、GQA を MHA の代わりに使うことでどの程度メモリを節約できるか確認できます:
 
 ```bash
 ➜ uv run memory_estimator_gqa.py \
@@ -59,7 +59,7 @@ Ratio (MHA / GQA)   : 8.00x
 Savings (GQA vs MHA): 87.50%
 ```
 
-The savings when using GQA over MHA are further shown in the plot below for different key-value group sizes as a function of the context length:
+キー・バリューのグループサイズごとに、コンテキスト長（context length）を変数として GQA を MHA の代わりに使ったときの節約量をさらに示したのが、下のプロットです:
 
 &nbsp;
 
@@ -67,18 +67,18 @@ The savings when using GQA over MHA are further shown in the plot below for diff
 
 &nbsp;
 
-You can reproduce the plot via `uv run plot_memory_estimates_gqa.py`.
+このプロットは `uv run plot_memory_estimates_gqa.py` で再現できます。
 
 &nbsp;
-## GQA Code Examples
+## GQA のコード例
 
-The [gpt_with_kv_mha.py](gpt_with_kv_mha.py) and [gpt_with_kv_gqa.py](gpt_with_kv_gqa.py) scripts in this folder provide hands-on examples for comparing the MHA and GQA memory usage in the context of a GPT model implementation.
+このフォルダーの [gpt_with_kv_mha.py](gpt_with_kv_mha.py) と [gpt_with_kv_gqa.py](gpt_with_kv_gqa.py) スクリプトでは、GPT モデルの実装において MHA と GQA のメモリ使用量を比較する実践的な例を提供しています。
 
-Note that GQA is also used in the [Llama 3](../../ch05/07_gpt_to_llama), [Gemma 3](../../ch05/12_gemma3), and [Qwen3](../../ch05/11_qwen3) bonus materials. However, for simplicity, the code scripts in this folder modify the GPT architecture, which traditionally didn't use GQA.
+なお、GQA は [Llama 3](../../ch05/07_gpt_to_llama)、[Gemma 3](../../ch05/12_gemma3)、[Qwen3](../../ch05/11_qwen3) の追加教材でも使われています。ただし、簡潔にするため、このフォルダーのコードスクリプトでは、従来 GQA を使っていなかった GPT アーキテクチャーを変更しています。
 
-Note that the model is not trained and thus generates nonsensical text. However, you can use it as a drop-in replacement for the standard GPT model in chapters 5-7 and train it.
+このモデルは学習されていないため、意味のないテキストを生成することに注意してください。ただし、第5章から第7章の標準の GPT モデルのドロップイン代替（drop-in replacement）として使用し、学習させることもできます。
 
-Also, this implementation uses the KV cache explained in [another bonus section](../03_kv-cache) so the memory savings are more pronounced.
+また、この実装では[別の追加教材](../03_kv-cache)で解説している KV キャッシュを使っているため、メモリ節約の効果がより顕著になります。
 
 ```bash
 uv run gpt_with_kv_mha.py \
@@ -107,7 +107,7 @@ Time: 516.33 sec
 Max memory allocated: 0.63 GB
 ```
 
-The reason why we are not seeing such a big saving as in the plots above is 2-fold:
+上記のプロットほど大きな節約が見られない理由は 2 つあります:
 
-1. I use a smaller configuration to have the model finish the generation in a reasonable time.
-2. More importantly, we are looking at the whole model here, not just the attention mechanism; the fully-connected layers in the model take up most of the memory (but this is a topic for a separate analysis).
+1. モデルが妥当な時間内に生成を終えられるよう、より小さな構成を使っているためです。
+2. より重要なのは、ここではアテンション機構だけでなくモデル全体を見ているためです。モデル内の全結合層（fully-connected layers）がメモリの大部分を占めています（ただし、これは別の分析のテーマです）。

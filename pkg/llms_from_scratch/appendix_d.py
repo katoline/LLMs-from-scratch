@@ -27,13 +27,13 @@ def train_model(model, train_loader, val_loader, optimizer, device,
     train_losses, val_losses, track_tokens_seen, track_lrs = [], [], [], []
     tokens_seen, global_step = 0, -1
 
-    # Retrieve the maximum learning rate from the optimizer
+    # オプティマイザーから最大学習率を取得する
     peak_lr = optimizer.param_groups[0]["lr"]
 
-    # Calculate the total number of iterations in the training process
+    # 学習プロセス全体の総イテレーション数を計算する
     total_training_steps = len(train_loader) * n_epochs
 
-    # Calculate the learning rate increment during the warmup phase
+    # ウォームアップ段階における学習率の増分を計算する
     lr_increment = (peak_lr - initial_lr) / warmup_steps
 
     for epoch in range(n_epochs):
@@ -42,37 +42,37 @@ def train_model(model, train_loader, val_loader, optimizer, device,
             optimizer.zero_grad()
             global_step += 1
 
-            # Adjust the learning rate based on the current phase (warmup or cosine annealing)
+            # 現在の段階（ウォームアップまたはコサインアニーリング）に応じて学習率を調整する
             if global_step < warmup_steps:
-                # Linear warmup
+                # 線形ウォームアップ
                 lr = initial_lr + global_step * lr_increment
             else:
-                # Cosine annealing after warmup
+                # ウォームアップ後のコサインアニーリング
                 progress = ((global_step - warmup_steps) /
                             (total_training_steps - warmup_steps))
                 lr = min_lr + (peak_lr - min_lr) * 0.5 * (1 + math.cos(math.pi * progress))
 
-            # Apply the calculated learning rate to the optimizer
+            # 計算した学習率をオプティマイザーに適用する
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
-            track_lrs.append(lr)  # Store the current learning rate
+            track_lrs.append(lr)  # 現在の学習率を記録する
 
-            # Calculate and backpropagate the loss
+            # 損失を計算し、逆伝播する
             loss = calc_loss_batch(input_batch, target_batch, model, device)
             loss.backward()
 
-            # Apply gradient clipping after the warmup phase to avoid exploding gradients
+            # 勾配爆発を防ぐため、ウォームアップ段階の後に勾配クリッピングを適用する
             if orig_book_version:
                 if global_step > warmup_steps:
                     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             else:
-                if global_step >= warmup_steps:  # the book originally used global_step > warmup_steps, which led to a skipped clipping step after warmup
+                if global_step >= warmup_steps:  # 書籍の元のコードでは global_step > warmup_steps を使用していたため、ウォームアップ直後にクリッピングのステップが 1 回飛ばされていた
                     torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
 
             optimizer.step()
             tokens_seen += input_batch.numel()
 
-            # Periodically evaluate the model on the training and validation sets
+            # 定期的に学習データと検証データでモデルを評価する
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader,
@@ -81,12 +81,12 @@ def train_model(model, train_loader, val_loader, optimizer, device,
                 train_losses.append(train_loss)
                 val_losses.append(val_loss)
                 track_tokens_seen.append(tokens_seen)
-                # Print the current losses
+                # 現在の損失値を表示する
                 print(f"Ep {epoch+1} (Iter {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, "
                       f"Val loss {val_loss:.3f}")
 
-        # Generate and print a sample from the model to monitor progress
+        # 学習の進捗を確認するため、モデルからサンプルを生成して表示する
         generate_and_print_sample(
             model, tokenizer, device, start_context
         )

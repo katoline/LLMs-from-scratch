@@ -1,32 +1,32 @@
-# Chapter 2: Working with Text Data
+# 第2章: テキストデータの扱い
 
 &nbsp;
-## Main Chapter Code
+## メイン章のコード
 
-- [01_main-chapter-code](01_main-chapter-code) contains the main chapter code and exercise solutions
+- [01_main-chapter-code](01_main-chapter-code) には、メイン章のコードと演習問題の解答が含まれています
 
 &nbsp;
-## Bonus Materials
+## 追加教材
 
-- [02_bonus_bytepair-encoder](02_bonus_bytepair-encoder) contains optional code to benchmark different byte pair encoder implementations
+- [02_bonus_bytepair-encoder](02_bonus_bytepair-encoder) には、異なるバイトペアエンコーダー（byte pair encoder）の実装をベンチマークするためのオプションのコードが含まれています
 
-- [03_bonus_embedding-vs-matmul](03_bonus_embedding-vs-matmul) contains optional (bonus) code to explain that embedding layers and fully connected layers applied to one-hot encoded vectors are equivalent.
+- [03_bonus_embedding-vs-matmul](03_bonus_embedding-vs-matmul) には、埋め込み（embedding）層と、ワンホットエンコードされたベクトルに適用する全結合層が等価であることを説明するオプションのコードが含まれています。
 
-- [04_bonus_dataloader-intuition](04_bonus_dataloader-intuition) contains optional (bonus) code to explain the data loader more intuitively with simple numbers rather than text.
+- [04_bonus_dataloader-intuition](04_bonus_dataloader-intuition) には、テキストではなく簡単な数値を使ってデータローダー（data loader）をより直感的に説明するオプションのコードが含まれています。
 
-- [05_bpe-from-scratch](05_bpe-from-scratch) contains (bonus) code that implements and trains a GPT-2 BPE tokenizer from scratch.
+- [05_bpe-from-scratch](05_bpe-from-scratch) には、GPT-2 の BPE トークナイザーを一から実装して学習する追加のコードが含まれています。
 
-- [06_bonus_simple-tokenizer-v3](06_bonus_simple-tokenizer-v3) contains a whitespace-preserving variant of the chapter's `SimpleTokenizerV2`.
+- [06_bonus_simple-tokenizer-v3](06_bonus_simple-tokenizer-v3) には、この章の `SimpleTokenizerV2` の空白保持バリエーションが含まれています。
 
-- [07_bonus_efficient-data-loader](07_bonus_efficient-data-loader) compares the chapter's data loader with a version that uses PyTorch tensor views.
-
-
+- [07_bonus_efficient-data-loader](07_bonus_efficient-data-loader) では、この章のデータローダーと、PyTorch のテンソルビュー（tensor view）を使うバージョンを比較しています。
 
 
 
-In the video below, I provide a code-along session that covers some of the chapter contents as supplementary material.
+
+
+以下の動画では、章の内容の一部を補足資料として扱うコード実装の様子をお届けします。
 
 <br>
 <br>
 
-[![Link to the video](https://img.youtube.com/vi/341Rb8fJxY0/0.jpg)](https://www.youtube.com/watch?v=341Rb8fJxY0)
+[![動画へのリンク](https://img.youtube.com/vi/341Rb8fJxY0/0.jpg)](https://www.youtube.com/watch?v=341Rb8fJxY0)

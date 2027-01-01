@@ -69,8 +69,8 @@ def dummy_cfg_base():
 
 
 def get_tiny_kv_shared_sliding_config(dtype=torch.float32):
-    # Like the tiny config above, but a sliding-window layer is also KV-shared, and the
-    # test prompts below are longer than the sliding window
+    # 上記の tiny 設定と似ているが、スライディングウィンドウ層も KV 共有されており、
+    # 下のテスト用プロンプトはスライディングウィンドウより長い
     cfg = get_tiny_test_config(dtype=dtype)
     cfg["n_layers"] = 4
     cfg["layer_types"] = ["sliding_attention", "full_attention", "sliding_attention", "full_attention"]
@@ -86,7 +86,7 @@ def gemma4_transformers_module():
     except Exception:
         pass
     if hasattr(transformers, "Gemma4ForCausalLM") and hasattr(transformers, "Gemma4TextConfig"):
-        # Yield outside of the try block so that failures in the test are not turned into skips
+        # テスト内の失敗がスキップに変わらないよう、try ブロックの外で yield する
         yield transformers
         return
 
@@ -210,7 +210,7 @@ def test_gemma4_generation_helper_runs(dummy_cfg_base, dummy_input, import_noteb
 def test_gemma4_chat_template_uses_turn_start_token(tmp_path, nb_name):
     tokenizers = pytest.importorskip("tokenizers")
 
-    # Tiny stand-in for the Gemma 4 tokenizer.json with the same special-token ids
+    # 特殊トークン ID を揃えた、Gemma 4 の tokenizer.json の小さな代用
     specials = ["<pad>", "<eos>", "<bos>", "<|turn>", "<turn|>"]
     ids = {"<pad>": 0, "<eos>": 1, "<bos>": 2, "<|turn>": 105, "<turn|>": 106}
     vocab = {**ids, "[UNK]": 3, "user": 4, "model": 5, "Hi": 6, "Hello": 7, "\n": 8}
@@ -230,7 +230,7 @@ def test_gemma4_chat_template_uses_turn_start_token(tmp_path, nb_name):
         {"role": "user", "content": "Hi"},
     ]
     text = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
-    # Matches the official Gemma 4 chat template: turns open with <|turn> and close with <turn|>
+    # 公式の Gemma 4 チャットテンプレートに一致: ターンは <|turn> で始まり <turn|> で終わる
     assert text == (
         "<bos><|turn>user\nHi<turn|>\n"
         "<|turn>model\nHello<turn|>\n"
@@ -315,7 +315,7 @@ def test_gemma4_kvcache_matches_non_cached_model():
 
     torch.testing.assert_close(kv_model(x), expected, rtol=1e-5, atol=1e-5)
 
-    # Prefill (longer than the sliding window) plus token-by-token decoding
+    # プレフィル（スライディングウィンドウより長い）とトークンごとのデコード
     cache = kv_defs.KVCache(n_layers=cfg["n_layers"])
     kv_model.reset_kv_cache()
     cached_logits = [kv_model(x[:, :10], cache=cache)]
@@ -395,7 +395,7 @@ def test_gemma4_only_fills_missing_kv_weights_in_shared_layers(import_notebook_d
 
     state = add_unused_shared_kv_weights(model, {key: supplied})
 
-    # Preserve checkpoint weights and leave missing source-layer weights for the loader to flag.
+    # チェックポイントの重みを保持し、欠落している元の層の重みはローダーが検出できるように残す。
     torch.testing.assert_close(state[key], supplied)
     assert "model.layers.2.self_attn.v_proj.weight" in state
     assert "model.layers.0.self_attn.v_proj.weight" not in state
@@ -410,7 +410,7 @@ def test_gemma4_layer_debugger_matches_transformers(size, import_notebook_defs, 
         ours, hf_model = debugger.build_gemma4_pair(import_notebook_defs, cfg)
         differences = debugger.layerwise_differences(ours, hf_model, dummy_input)
 
-        # Check the scaled embeddings and each shared layer, even when the final logits agree.
+        # 最終ロジットが一致していても、スケーリング後の埋め込みと各共有層を確認する。
         expected = {"embedding", "final_norm", "logits"}
         expected.update(f"block_{i}" for i in range(cfg["n_layers"]))
         assert {diff["name"] for diff in differences} == expected

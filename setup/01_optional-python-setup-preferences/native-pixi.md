@@ -1,29 +1,29 @@
-# Native pixi Python and package management
+# pixi を使ったネイティブな Python およびパッケージ管理
 
-This tutorial is an alternative to the [`./native-uv.md`](native-uv.md) document for those who prefer `pixi`'s native commands over traditional environment and package managers like `conda` and `pip`.
+このチュートリアルは、`conda` や `pip` のような従来の環境・パッケージ管理ツールよりも `pixi` のネイティブなコマンドを好む人向けに、[`./native-uv.md`](native-uv.md) ドキュメントの代替として用意されています。
 
-Note that pixi uses `uv add` under the hood, as described in [`./native-uv.md`](native-uv.md).
+なお、[`./native-uv.md`](native-uv.md) で説明しているとおり、pixi は内部的に `uv add` を使用します。
 
-Pixi and uv are both modern package and environment management tools for Python, but pixi is a polyglot package manager designed for managing not just Python but also other languages (similar to conda), while uv is a Python-specific tool optimized for ultra-fast dependency resolution and package installation.
+Pixi と uv はどちらも Python 向けのモダンなパッケージ・環境管理ツールですが、pixi は Python だけでなく他の言語も管理できる（conda に似た）多言語対応のパッケージマネージャであり、一方の uv は超高速な依存関係の解決とパッケージインストールに最適化された Python 専用のツールです。
 
-Someone might choose pixi over uv if they need a polyglot package manager that supports multiple languages (not just Python) or prefer a declarative environment management approach similar to conda. For more information, please visit the official [pixi documentation](https://pixi.sh/latest/).
+複数言語（Python だけではない）をサポートする多言語対応のパッケージマネージャが必要な場合や、conda に似た宣言的な環境管理のアプローチを好む場合は、uv より pixi を選ぶとよいでしょう。詳しくは公式の [pixi ドキュメント](https://pixi.sh/latest/) を参照してください。
 
-In this tutorial, I am using a computer running macOS, but this workflow is similar for Linux machines and may work for other operating systems as well.
+このチュートリアルでは macOS を実行するコンピュータを使っていますが、このワークフローは Linux マシンでも同様で、他のオペレーティングシステムでも動作する可能性があります。
 
 &nbsp;
-## 1. Install pixi
+## 1. pixi のインストール
 
-Pixi can be installed as follows, depending on your operating system.
+pixi はお使いのオペレーティングシステムに応じて次のようにインストールできます。
 
 <br>
 
-**macOS and Linux**
+**macOS と Linux**
 
 ```bash
 curl -fsSL https://pixi.sh/install.sh | sh
 ```
 
-or
+または
 
 ```bash
 wget -qO- https://pixi.sh/install.sh | sh
@@ -33,58 +33,58 @@ wget -qO- https://pixi.sh/install.sh | sh
 
 **Windows**
 
-Download the installer from the official [documentation](https://pixi.sh/latest/installation/#__tabbed_1_2) or run the listed PowerShell command.
+公式 [ドキュメント](https://pixi.sh/latest/installation/#__tabbed_1_2) からインストーラをダウンロードするか、記載されている PowerShell コマンドを実行してください。
 
 
 
-> **Note:**
-> For more installation options, please refer to the official [pixi documentation](https://pixi.sh/latest/).
+> **注:**
+> その他のインストール方法については、公式の [pixi ドキュメント](https://pixi.sh/latest/) を参照してください。
 
 
 &nbsp;
-## 2. Install Python
+## 2. Python のインストール
 
-You can install Python using pixi:
+pixi を使って Python をインストールできます:
 
 ```bash
 pixi add python=3.10
 ```
 
-> **Note:**
-> I recommend installing a Python version that is at least 2 versions older than the most recent release to ensure PyTorch compatibility. For example, if the most recent version is Python 3.13, I recommend installing version 3.10 or 3.11. You can find out the most recent Python version by visiting [python.org](https://www.python.org).
+> **注:**
+> PyTorch との互換性を確保するため、最新リリースより少なくとも 2 バージョン古い Python をインストールすることをおすすめします。例えば、最新バージョンが Python 3.13 の場合、バージョン 3.10 または 3.11 をおすすめします。最新の Python バージョンは [python.org](https://www.python.org) で確認できます。
 
 &nbsp;
-## 3. Install Python packages and dependencies
+## 3. Python パッケージと依存関係のインストール
 
-To install all required packages from a `pixi.toml` file (such as the one located at the top level of this GitHub repository), run the following command, assuming the file is in the same directory as your terminal session:
+`pixi.toml` ファイル（この GitHub リポジトリのトップレベルにあるものなど）から必要なすべてのパッケージをインストールするには、ファイルがターミナルの作業ディレクトリと同じディレクトリにある前提で、次のコマンドを実行します:
 
 ```bash
 pixi install
 ```
 
-> **Note:**
-> If you encounter issues with dependencies (for example, if you are using Windows), you can always fall back to pip: `pixi run pip install -U -r requirements.txt`
+> **注:**
+> 依存関係で問題が発生した場合（例えば Windows を使っている場合）は、いつでも pip に切り替えられます: `pixi run pip install -U -r requirements.txt`
 
-By default, `pixi install` will create a separate virtual environment specific to the project.
+デフォルトでは、`pixi install` はプロジェクト専用の仮想環境を別途作成します。
 
-You can install new packages that are not specified in `pixi.toml` via `pixi add`, for example:
+`pixi.toml` に記載されていない新しいパッケージは、`pixi add` でインストールできます。例えば:
 
 ```bash
 pixi add packaging
 ```
 
-And you can remove packages via `pixi remove`, for example,
+また、`pixi remove` でパッケージを削除できます。例えば:
 
 ```bash
 pixi remove packaging
 ```
 
 &nbsp;
-## 4. Run Python code
+## 4. Python コードの実行
 
-Your environment should now be ready to run the code in the repository.
+これで環境はリポジトリのコードを実行できる準備が整ったはずです。
 
-Optionally, you can run an environment check by executing the `python_environment_check.py` script in this repository:
+必要に応じて、このリポジトリの `python_environment_check.py` スクリプトを実行して環境チェックを行えます:
 
 ```bash
 pixi run python setup/02_installing-python-libraries/python_environment_check.py
@@ -92,9 +92,9 @@ pixi run python setup/02_installing-python-libraries/python_environment_check.py
 
 <br>
 
-**Launching JupyterLab**
+**JupyterLab の起動**
 
-You can launch a JupyterLab instance via:
+次のコマンドで JupyterLab インスタンスを起動できます:
 
 ```bash
 pixi run jupyter lab
@@ -103,4 +103,4 @@ pixi run jupyter lab
 
 ---
 
-Any questions? Please feel free to reach out in the [Discussion Forum](https://github.com/rasbt/LLMs-from-scratch/discussions).
+質問がありますか？ [ディスカッションフォーラム](https://github.com/rasbt/LLMs-from-scratch/discussions) でお気軽にお問い合わせください。

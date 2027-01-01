@@ -62,19 +62,19 @@ class TransformerBlock(nn.Module):
         self.drop_resid = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
-        x = self.att(x)   # Shape [batch_size, num_tokens, emb_size]
+        x = self.att(x)   # 形状 [batch_size, num_tokens, emb_size]
         x = self.drop_resid(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         x = self.ff(x)
         x = self.drop_resid(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
         return x
 
@@ -96,7 +96,7 @@ class GPTModel(nn.Module):
         batch_size, seq_len = in_idx.shape
         tok_embeds = self.tok_emb(in_idx)
         pos_embeds = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
-        x = tok_embeds + pos_embeds  # Shape [batch_size, num_tokens, emb_size]
+        x = tok_embeds + pos_embeds  # 形状 [batch_size, num_tokens, emb_size]
         x = self.drop_emb(x)
         x = self.trf_blocks(x)
         x = self.final_norm(x)
@@ -105,32 +105,32 @@ class GPTModel(nn.Module):
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
-    # idx is (B, T) array of indices in the current context
+    # idx は現在のコンテキスト内のインデックスを表す (B, T) 配列
     for _ in range(max_new_tokens):
 
-        # Crop current context if it exceeds the supported context size
-        # E.g., if LLM supports only 5 tokens, and the context size is 10
-        # then only the last 5 tokens are used as context
+        # 現在のコンテキストが対応するコンテキストサイズを超える場合は切り詰める
+        # 例: LLM が 5 トークンしか対応しておらず、コンテキストサイズが 10 の場合、
+        # 最後の 5 トークンだけがコンテキストとして使われる
         idx_cond = idx[:, -context_size:]
 
-        # Get the predictions
+        # 予測を取得する
         with torch.no_grad():
             logits = model(idx_cond)
 
-        # Focus only on the last time step
-        # (batch, n_token, vocab_size) becomes (batch, vocab_size)
+        # 最後のタイムステップだけに着目する
+        # (batch, n_token, vocab_size) が (batch, vocab_size) になる
         logits = logits[:, -1, :]
 
-        # Get the idx of the vocab entry with the highest logits value
+        # 最も高いロジット値を持つ語彙エントリーのインデックスを取得する
         idx_next = torch.argmax(logits, dim=-1, keepdim=True)  # (batch, 1)
 
-        # Append sampled index to the running sequence
+        # サンプリングしたインデックスを進行中の系列に追加する
         idx = torch.cat((idx, idx_next), dim=1)  # (batch, n_tokens+1)
 
     return idx
 
 ######################
-# Bonus
+# 追加教材
 ######################
 
 
@@ -162,36 +162,36 @@ class TransformerBlockFast(nn.Module):
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
-        x = self.att(x)   # Shape [batch_size, num_tokens, emb_size]
+        x = self.att(x)   # 形状 [batch_size, num_tokens, emb_size]
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         x = self.ff(x)
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
         return x
 
 
 class GPTModelFast(nn.Module):
     """
-    A faster variant of GPTModel optimized for training speed.
+    学習速度に最適化した GPTModel の高速版。
 
-    This version is only marginally faster on CPU (~1.02x) but significantly
-    faster on GPU (~2.05x) during training, thanks to optimized CUDA kernels
-    and FlashAttention support.
+    このバージョンは、最適化された CUDA カーネルと FlashAttention のサポートにより、
+    CPU ではごくわずかにしか速くない（約 1.02 倍）ものの、
+    GPU での学習では大幅に速くなります（約 2.05 倍）。
 
-    Key differences from the original GPTModel:
-    1. Uses PyTorch's built-in LayerNorm instead of a custom implementation.
-    2. Uses PyTorch's built-in GELU instead of a custom implementation.
-    3. Uses PyTorch's scaled_dot_product_attention instead of a custom MultiHeadAttention.
-    4. Automatically enables FlashAttention on compatible GPUs.
+    元の GPTModel との主な違い:
+    1. 独自実装ではなく PyTorch 組み込みの LayerNorm を使用する。
+    2. 独自実装ではなく PyTorch 組み込みの GELU を使用する。
+    3. 独自の MultiHeadAttention ではなく PyTorch の scaled_dot_product_attention を使用する。
+    4. 対応する GPU では FlashAttention を自動的に有効にする。
     """
     def __init__(self, cfg):
         super().__init__()

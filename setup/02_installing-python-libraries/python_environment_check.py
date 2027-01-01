@@ -19,14 +19,14 @@ else:
 
 def get_packages(pkgs):
     """
-    Returns a dictionary mapping package names (in lowercase) to their installed version.
+    パッケージ名（小文字）をキー、インストール済みバージョンを値とする辞書を返す。
     """
     PACKAGE_MODULE_OVERRIDES = {
         "tensorflow-cpu": ["tensorflow", "tensorflow_cpu"],
     }
     result = {}
     for p in pkgs:
-        # Determine possible module names to try.
+        # 試すべきモジュール名の候補を決める。
         module_names = PACKAGE_MODULE_OVERRIDES.get(p.lower(), [p])
         version_found = None
         for module_name in module_names:
@@ -39,9 +39,9 @@ def get_packages(pkgs):
                     except PackageNotFoundError:
                         version_found = None
                 if version_found is not None:
-                    break  # Stop if we successfully got a version.
+                    break  # バージョンを取得できたらループを終了する。
             except ImportError:
-                # Also try replacing hyphens with underscores as a fallback.
+                # フォールバックとして、ハイフンをアンダースコアに置き換えた名前も試す。
                 alt_module = module_name.replace("-", "_")
                 if alt_module != module_name:
                     try:
@@ -65,10 +65,10 @@ def get_packages(pkgs):
 
 def get_requirements_dict():
     """
-    Parses requirements.txt and returns a dictionary mapping package names (in lowercase)
-    to specifier strings (e.g. ">=2.18.0,<3.0"). It uses the Requirement class from 
-    packaging.requirements to properly handle environment markers, and converts each object's
-    specifier to a string.
+    requirements.txt を解析し、パッケージ名（小文字）をキー、バージョン指定子の文字列
+    （例: ">=2.18.0,<3.0"）を値とする辞書を返す。環境マーカーを正しく扱うために
+    packaging.requirements の Requirement クラスを使い、各オブジェクトの指定子を
+    文字列に変換する。
     """
 
     PROJECT_ROOT = dirname(realpath(__file__))
@@ -80,8 +80,8 @@ def get_requirements_dict():
     reqs = {}
     with open(REQUIREMENTS_FILE) as f:
         for line in f:
-            # Remove inline comments and trailing whitespace.
-            # This splits on the first '#' and takes the part before it.
+            # インラインコメントと末尾の空白を除去する。
+            # 最初の '#' で分割し、その前の部分を取り出す。
             line = line.split("#", 1)[0].strip()
             if not line:
                 continue
@@ -90,10 +90,10 @@ def get_requirements_dict():
             except Exception as e:
                 print(f"Skipping line due to parsing error: {line} ({e})")
                 continue
-            # Evaluate the marker if present.
+            # 環境マーカーがあれば評価する。
             if req.marker is not None and not req.marker.evaluate():
                 continue
-            # Store the package name and its version specifier.
+            # パッケージ名とバージョン指定子を保存する。
             spec = str(req.specifier) if req.specifier else ">=0"
             reqs[req.name.lower()] = spec
     return reqs
@@ -101,7 +101,7 @@ def get_requirements_dict():
 
 def check_packages(reqs):
     """
-    Checks the installed versions of packages against the requirements.
+    インストール済みのパッケージバージョンを要件と照らし合わせて確認する。
     """
     installed = get_packages(reqs.keys())
     for pkg_name, spec_str in reqs.items():
@@ -110,7 +110,7 @@ def check_packages(reqs):
         if actual_ver == "N/A":
             continue
         actual_ver_parsed = version_parse(actual_ver)
-        # If the installed version is a pre-release, allow pre-releases in the specifier.
+        # インストール済みバージョンがプレリリース版の場合は、指定子でもプレリリースを許可する。
         if actual_ver_parsed.is_prerelease:
             spec_set.prereleases = True
         if actual_ver_parsed not in spec_set:

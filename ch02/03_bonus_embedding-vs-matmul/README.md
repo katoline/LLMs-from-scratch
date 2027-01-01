@@ -1,3 +1,3 @@
-# Chapter 2: Working with Text Data
+# 第2章: テキストデータの扱い
 
-- [embeddings-and-linear-layers.ipynb](embeddings-and-linear-layers.ipynb) contains optional (bonus) code to explain that embedding layers and fully connected layers applied to one-hot encoded vectors are equivalent.
+- [embeddings-and-linear-layers.ipynb](embeddings-and-linear-layers.ipynb) には、埋め込み（embedding）層と、ワンホットエンコードされたベクトルに適用する全結合層が等価であることを説明するオプションのコードが含まれています。

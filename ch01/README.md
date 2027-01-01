@@ -1,33 +1,32 @@
-# Chapter 1: Understanding Large Language Models
+# 第1章: 大規模言語モデル（LLM）の理解
 
 
 &nbsp;
-## Main Chapter Code
+## メイン章のコード
 
-There is no code in this chapter.
+この章にはコードはありません。
 
 
 &nbsp;
-## Bonus Materials
+## 追加教材
 
-[Recommendations for Getting the Most Out of This Book](https://sebastianraschka.com/blog/2025/reading-books.html)
+[本書を最大限に活用するための推奨事項](https://sebastianraschka.com/blog/2025/reading-books.html)
 
 
 
-In the video below, I share my personal approach to setting up a Python environment on my computer:
-
-<br>
-<br>
-
-[![Link to the video](https://img.youtube.com/vi/yAcWnfsZhzo/0.jpg)](https://www.youtube.com/watch?v=yAcWnfsZhzo)
+下の動画では、私が普段コンピューター上で実践している Python 環境のセットアップ方法を紹介しています:
 
 <br>
 <br>
 
-As an optional bonus, the following video tutorial provides an overview of the LLM development lifecycle covered in this book:
+[![動画へのリンク](https://img.youtube.com/vi/yAcWnfsZhzo/0.jpg)](https://www.youtube.com/watch?v=yAcWnfsZhzo)
 
 <br>
 <br>
 
-[![Link to the video](https://img.youtube.com/vi/kPGTx4wcm_w/0.jpg)](https://www.youtube.com/watch?v=kPGTx4wcm_w)
+追加の特典として、以下の動画チュートリアルでは、本書で扱う LLM の開発ライフサイクルの概要を説明しています:
 
+<br>
+<br>
+
+[![動画へのリンク](https://img.youtube.com/vi/kPGTx4wcm_w/0.jpg)](https://www.youtube.com/watch?v=kPGTx4wcm_w)

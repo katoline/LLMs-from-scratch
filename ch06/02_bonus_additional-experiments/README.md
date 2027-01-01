@@ -1,77 +1,77 @@
-# Additional Classification Finetuning Experiments
+# 分類ファインチューニングの追加実験
 
-The table below adds experiments to answer additional questions about various design choices. The first row uses the same settings as the main chapter and is used as a reference.
-For example,
+下の表は、さまざまな設計上の選択について追加の疑問に答えるための実験をまとめたものです。最初の行はメイン章と同じ設定を使用しており、比較の基準として使っています。
+たとえば、
 
-- comparing rows 1 and 2 answers the question: "What is the performance difference when we train the last or first token?";
-- comparing rows 1 and 3 answers the question: "What is the performance difference when we train only the last layer instead of the last block?";
-- and so forth.
+- 行1と行2を比較すると、「最後のトークンを学習した場合と最初のトークンを学習した場合で、性能にどのような差があるか」という問いに答えられます。
+- 行1と行3を比較すると、「最後のブロックではなく最後の層だけを学習した場合、性能にどのような差があるか」という問いに答えられます。
+- 以下同様です。
 
 &nbsp;
 
-|      | Model              | Weights    | Trainable token position | Trainable layers | Context length                                         | Training acc | Validation acc | Test acc | Training time | CPU/GPU |
+|      | モデル              | 重み    | 学習するトークン位置 | 学習する層 | コンテキスト長                                         | 学習精度 | 検証精度 | テスト精度 | 学習時間 | CPU/GPU |
 | ---- | ------------------ | ---------- | ------------------------ | ---------------- | ------------------------------------------------------ | ------------ | -------------- | -------- | ------------- | ------- |
-| 1    | gpt2-small (124M)  | pretrained | last                     | last_block       | longest train ex. (120)                                | 96.63%       | 99.33%         | 95.00%   | 0.28 min      | A100    |
-| 2    | gpt2-small (124M)  | pretrained | first                    | last_block       | longest train ex. (120)                                | 78.46%       | 80.54%         | 75.00%   | 0.28 min      | A100    |
-| 3    | gpt2-small (124M)  | pretrained | last                     | last_layer       | longest train ex. (120)                                | 78.65%       | 79.87%         | 72.00%   | 0.25 min      | A100    |
-| 4    | gpt2-small (124M)  | pretrained | last                     | last_two_blocks  | longest train ex. (120)                                | 98.85%       | 98.66%         | 98.33%   | 0.33 min      | A100    |
-| 5    | gpt2-small (124M)  | pretrained | last                     | all              | longest train ex. (120)                                | 99.62%       | 96.64%         | 96.67%   | 0.69 min      | A100    |
-| 6    | gpt2-medium (355M) | pretrained | last                     | last_block       | longest train ex. (120)                                | 87.50%       | 91.28%         | 84.67%   | 0.75 min      | A100    |
-| 7    | gpt2-large (774M)  | pretrained | last                     | last_block       | longest train ex. (120)                                | 99.52%       | 98.66%         | 96.67%   | 1.50 min      | A100    |
-| 8    | gpt2-xl (1558M)    | pretrained | last                     | last_block       | longest train ex. (120)                                | 99.81%       | 99.81%         | 98.33%   | 2.83 min      | A100    |
-| 9    | gpt2-xl (1558M)    | pretrained | last                     | all              | longest train ex. (120)                                | 100.00%      | 98.66%         | 98.67%   | 8.12 min      | A100    |
-| 10   | gpt2-small (124M)  | random     | last                     | all              | longest train ex. (120)                                | 100.00%      | 96.64%         | 93.67%   | 0.69 min      | A100    |
-| 11   | gpt2-small (124M)  | pretrained | last                     | LoRA             | longest train ex. (120)                                | 100.00%      | 97.32%         | 96.67%   | 0.75 min      | A100    |
-| 12   | gpt2-xl (1558M)    | pretrained | last                     | LoRA             | longest train ex. (120)                                | 100.00%      | 98.66%         | 98.33%   | 5.79 min      | A100    |
-| 13   | gpt2-small (124M)  | pretrained | last                     | last_block       | context length (1024)                                  | 83.08%       | 87.92%         | 78.33%   | 2.46 min      | A100    |
-| 14   | gpt2-small (124M)  | pretrained | last                     | last_block       | variable: no padding (batch size 1)                    | 100.00%      | 98.66%         | 98.00%   | 1.75 min      | A100    |
-| 15   | gpt2-small (124M)  | pretrained | last                     | last_block       | variable: no padding (batch size 8)                    | 99.33%       | 98.66%         | 98.33%   | 1.70 min      | A100    |
-| 16   | gpt2-small (124M)  | pretrained | last                     | last_block       | flexible (last non-padding position)                   | 99.42%       | 98.66%         | 98.33%   | 0.30 min      | A100    |
-| 17   | gpt2-small (124M)  | pretrained | last                     | last_block       | longest train ex. (120); but no causal mask            | 99.23%       | 98.66%         | 95.33%   | 0.29 min      | A100    |
-| 18   | gpt2-small (124M)  | pretrained | last                     | last_block       | longest train ex. (120) and `ignore_index` for padding | 96.63%       | 99.33%         | 95.00%   | 0.28 min      | A100    |
-| 19   | gpt2-small (124M)  | pretrained | last + pooled embeddings | last_block       | longest train ex. (120)                                | 97.79%       | 99.33%         | 96.33%   | 0.32 min      | A100    |
+| 1    | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 96.63%       | 99.33%         | 95.00%   | 0.28 分      | A100    |
+| 2    | gpt2-small (124M)  | 事前学習済み | 最初                    | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 78.46%       | 80.54%         | 75.00%   | 0.28 分      | A100    |
+| 3    | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後の層（`last_layer`）       | 最長の学習例（120）                                | 78.65%       | 79.87%         | 72.00%   | 0.25 分      | A100    |
+| 4    | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後の2つのブロック（`last_two_blocks`）  | 最長の学習例（120）                                | 98.85%       | 98.66%         | 98.33%   | 0.33 分      | A100    |
+| 5    | gpt2-small (124M)  | 事前学習済み | 最後                     | すべて（`all`）              | 最長の学習例（120）                                | 99.62%       | 96.64%         | 96.67%   | 0.69 分      | A100    |
+| 6    | gpt2-medium (355M) | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 87.50%       | 91.28%         | 84.67%   | 0.75 分      | A100    |
+| 7    | gpt2-large (774M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 99.52%       | 98.66%         | 96.67%   | 1.50 分      | A100    |
+| 8    | gpt2-xl (1558M)    | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 99.81%       | 99.81%         | 98.33%   | 2.83 分      | A100    |
+| 9    | gpt2-xl (1558M)    | 事前学習済み | 最後                     | すべて（`all`）              | 最長の学習例（120）                                | 100.00%      | 98.66%         | 98.67%   | 8.12 分      | A100    |
+| 10   | gpt2-small (124M)  | ランダム     | 最後                     | すべて（`all`）              | 最長の学習例（120）                                | 100.00%      | 96.64%         | 93.67%   | 0.69 分      | A100    |
+| 11   | gpt2-small (124M)  | 事前学習済み | 最後                     | LoRA             | 最長の学習例（120）                                | 100.00%      | 97.32%         | 96.67%   | 0.75 分      | A100    |
+| 12   | gpt2-xl (1558M)    | 事前学習済み | 最後                     | LoRA             | 最長の学習例（120）                                | 100.00%      | 98.66%         | 98.33%   | 5.79 分      | A100    |
+| 13   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | コンテキスト長（1024）                                  | 83.08%       | 87.92%         | 78.33%   | 2.46 分      | A100    |
+| 14   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 可変: パディングなし（バッチサイズ 1）                    | 100.00%      | 98.66%         | 98.00%   | 1.75 分      | A100    |
+| 15   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 可変: パディングなし（バッチサイズ 8）                    | 99.33%       | 98.66%         | 98.33%   | 1.70 分      | A100    |
+| 16   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 柔軟（最後の非パディング位置）                   | 99.42%       | 98.66%         | 98.33%   | 0.30 分      | A100    |
+| 17   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）、ただし因果マスクなし            | 99.23%       | 98.66%         | 95.33%   | 0.29 分      | A100    |
+| 18   | gpt2-small (124M)  | 事前学習済み | 最後                     | 最後のブロック（`last_block`）       | 最長の学習例（120）、パディングに `ignore_index` を適用 | 96.63%       | 99.33%         | 95.00%   | 0.28 分      | A100    |
+| 19   | gpt2-small (124M)  | 事前学習済み | 最後 + プーリングした埋め込み | 最後のブロック（`last_block`）       | 最長の学習例（120）                                | 97.79%       | 99.33%         | 96.33%   | 0.32 分      | A100    |
 
 &nbsp;
 
-### Usage
+### 使い方
 
-You can use the following code to reproduce the experiments:
+次のコードを使って実験を再現できます:
 
-- Row 1: `python additional_experiments.py`
-- Row 2: `python additional_experiments.py --trainable_token_pos first`
-- Row 3: `python additional_experiments.py --trainable_layers last_layer`
-- Row 4: `python additional_experiments.py --trainable_layers last_two_blocks`
-- Row 5: `python additional_experiments.py --trainable_layers all`
-- Row 6: `python additional_experiments.py --model_size "gpt2-medium (355M)"`
-- Row 7: `python additional_experiments.py --model_size "gpt2-large (774M)"`
-- Row 8: `python additional_experiments.py --model_size "gpt2-xl (1558M)"`
-- Row 9: `python additional_experiments.py --model_size "gpt2-xl (1558M)" --trainable_layers all`
-- Row 10: `python additional_experiments.py --weights random --trainable_layers all`
-- Row 11: `python additional_experiments.py --trainable_layers lora --lora_rank 16 --lora_alpha 16`
-- Row 12: `python additional_experiments.py --trainable_layers lora --lora_rank 16 --lora_alpha 8 --model_size "gpt2-xl (1558M)"`
-- Row 13: `python additional_experiments.py --context_length "model_context_length"`
-- Row 14: `python additional_experiments.py --no_padding --batch_size 1`
-- Row 15: `python additional_experiments.py --no_padding --batch_size 1 --accumulation_steps 8`
-- Row 16: `python additional_experiments.py --trainable_token_pos "flexible"`
-- Row 17: `python additional_experiments.py --disable_causal_mask`
-- Row 18: `python additional_experiments.py --ignore_index 50256`
-- Row 19: `python additional_experiments.py --average_embeddings`
+- 行1: `python additional_experiments.py`
+- 行2: `python additional_experiments.py --trainable_token_pos first`
+- 行3: `python additional_experiments.py --trainable_layers last_layer`
+- 行4: `python additional_experiments.py --trainable_layers last_two_blocks`
+- 行5: `python additional_experiments.py --trainable_layers all`
+- 行6: `python additional_experiments.py --model_size "gpt2-medium (355M)"`
+- 行7: `python additional_experiments.py --model_size "gpt2-large (774M)"`
+- 行8: `python additional_experiments.py --model_size "gpt2-xl (1558M)"`
+- 行9: `python additional_experiments.py --model_size "gpt2-xl (1558M)" --trainable_layers all`
+- 行10: `python additional_experiments.py --weights random --trainable_layers all`
+- 行11: `python additional_experiments.py --trainable_layers lora --lora_rank 16 --lora_alpha 16`
+- 行12: `python additional_experiments.py --trainable_layers lora --lora_rank 16 --lora_alpha 8 --model_size "gpt2-xl (1558M)"`
+- 行13: `python additional_experiments.py --context_length "model_context_length"`
+- 行14: `python additional_experiments.py --no_padding --batch_size 1`
+- 行15: `python additional_experiments.py --no_padding --batch_size 1 --accumulation_steps 8`
+- 行16: `python additional_experiments.py --trainable_token_pos "flexible"`
+- 行17: `python additional_experiments.py --disable_causal_mask`
+- 行18: `python additional_experiments.py --ignore_index 50256`
+- 行19: `python additional_experiments.py --average_embeddings`
 
-I've kept the LLM and dataset small on purpose, so you can run the training on a regular laptop like a MacBook Air M3 in about 15 minutes (for the default setting) in case you don't have access to a GPU.
+GPU にアクセスできない場合でも、通常のノートパソコン（たとえば MacBook Air M3）で約 15 分（既定の設定の場合）で学習を実行できるように、LLM とデータセットは意図的に小さくしています。
 
 &nbsp;
 
-### Interpretation
+### 結果の解釈
 
-1. **Training the Last vs. First Output Token Position (Row 1 vs. 2)**: Training the last output token position results in substantially better performance compared to the first. This improvement is expected due to the causal self-attention mask.
-2. **Training the Last Transformer Block vs. Last Layer (Row 1 vs. 3)**: Training the entire last transformer block also results in substantially better results than training only the last layer.
-3. **Training the Last vs. Last Two Transformer Blocks (Row 1 vs. 4)**: Training the two last transformer blocks instead of only the last block results in a noticeable 3.33% accuracy boost.
-4. **Training Last Transformer Block vs All Layers (Row 1 vs. 5)**: Training all layers shows a modest improvement of ~2% over just training the last transformer block, but it requires almost three times longer in terms of training duration. Also, it does not perform as well as training only the last two out of 12 transformer blocks.
-5. **Using Larger Pretrained Models (Row 1 vs 6, and Row 1 vs. 7 and 8)**: Employing a 3x larger pretrained model leads to worse results. However, using a 5x larger model improves performance compared to the initial model, as was anticipated. Similarly, the 12x larger model improves the predictive performance even further. (The medium model was perhaps not well pretrained or the particular finetuning configuration works not as well for this model.)
-6. **Using a Model with Random Weights vs. Pretrained Weights (Row 1 and 5 vs. 10)**: Utilizing a model with random weights yields results that are only slightly worse (by 3% and 1.3%) compared to using pretrained weights.
-7. **Using LoRA (Low-Rank Adaptation) vs Training All Layers (Row 11 vs. 5, and row 12 vs. 9)**: Keeping the model frozen and adding trainable LoRA layers (see [Appendix E](../../appendix-E/01_main-chapter-code/appendix-E.ipynb) for details) is a viable alternative to training all model parameters and even improves the performance by 1% point (row 11 vs. 5). As it can be seen by the ~1% lower gap between the training and validation accuracy when using LoRA, this is likely due to less overfitting. Moreover, using LoRA is also more memory-efficient because fewer parameters have to be updated. When training the larger model (row 12 vs. 9), we can also see that LoRA trains much faster (5.79 min instead of 8.12 min).
-8. **Padding Input to Full Context Length vs. Longest Training Example (Row 1 vs. 13)**: Padding the input to the full supported context length is significantly worse.
-9. **Padding vs no padding (Row 1 vs. 14 & 15, and 16)**: The `--no_padding` option disables the padding in the dataset, which requires training the model with a batch size of 1 since the inputs have variable lengths. This results in a better test accuracy but takes longer to train. In row 15, we additionally enable gradient accumulation with 8 steps to achieve the same batch size as in the other experiments, which helps reduce overfitting and slightly boost the test set accuracy. In row 16, padding is applied, but the token position is selected based on the last non-padding token. Row 16 should be mathematically similar to row 15, which uses gradient accumulation. However, due to some challenges with gradient accumulation in cases of unequal token counts, there may be small discrepancies (this is discussed in [this](https://unsloth.ai/blog/gradient) blog post).
-10. **Disabling the causal attention mask (Row 1 vs. 17)**: Disables the causal attention mask used in the multi-head attention module. This means all tokens can attend all other tokens. The model accuracy is slightly improved compared to the GPT model with causal mask.
-11. **Ignoring the padding indices in the loss and backpropagation (Row 1 vs. 18)**: Setting `--ignore_index 50256` excludes the `<|endoftext|>` padding tokens in the `cross_entropy` loss function in PyTorch. In this case, it does not have any effect because we replaced the output layers so that the token IDs are either 0 or 1 for the binary classification example. However, this setting is useful when instruction finetuning models in chapter 7.
-12. **Averaging the embeddings over all tokens (Row 1 vs. 19)**: Setting `--average_embeddings` will average the embeddings over all tokens. If this option is not used (the default), only the output embeddings at the chosen token position (specified by `--trainable_token_pos`) are considered; for example, the embeddings of the last token. Enabling `--average_embeddings` will mean-pool the embeddings of all tokens into the position chosen by `--trainable_token_pos` (the last token by default). As we can see, this improves the performance from 95.00% to 96.33% with only a minimal increase in run time (0.28 min to 0.32 min) and might be worthwhile considering in practice.
+1. **最後の出力トークン位置と最初の出力トークン位置の学習（行1と行2）**: 最後の出力トークン位置を学習すると、最初の位置を学習する場合と比べて性能が大幅に向上します。この改善は、因果的自己アテンションマスク（causal self-attention mask）によって期待される結果です。
+2. **最後のトランスフォーマーブロックと最後の層の学習（行1と行3）**: 最後のトランスフォーマーブロック全体を学習すると、最後の層だけを学習する場合よりも大幅に良い結果が得られます。
+3. **最後のトランスフォーマーブロック1つと最後の2つのブロックの学習（行1と行4）**: 最後のブロックだけではなく最後の2つのトランスフォーマーブロックを学習すると、精度が 3.33% 明らかに向上します。
+4. **最後のトランスフォーマーブロックとすべての層の学習（行1と行5）**: すべての層を学習すると、最後のトランスフォーマーブロックだけを学習する場合に比べて約 2% の控えめな改善が見られますが、学習時間はほぼ3倍長くなります。また、12個あるトランスフォーマーブロックのうち最後の2つだけを学習する場合ほどの性能は得られません。
+5. **より大きな事前学習済みモデルの使用（行1と行6、行1と行7・8）**: 3倍大きな事前学習済みモデルを使うと、結果はかえって悪くなります。一方、5倍大きなモデルを使うと、予想どおり初期モデルより性能が向上します。同様に、12倍大きなモデルでは予測性能がさらに向上します。（medium モデルは事前学習が十分ではなかったか、この特定のファインチューニング設定がこのモデルにあまり合っていなかったのかもしれません。）
+6. **ランダムな重みのモデルと事前学習済みの重みのモデルの使用（行1・5と行10）**: ランダムな重みのモデルを使っても、事前学習済みの重みを使う場合に比べてわずかに悪いだけ（3% と 1.3% 低下）です。
+7. **LoRA（Low-Rank Adaptation）の使用とすべての層の学習（行11と行5、行12と行9）**: モデルを凍結したまま学習可能な LoRA 層を追加する方法（詳細は[付録E](../../appendix-E/01_main-chapter-code/appendix-E.ipynb)を参照）は、すべてのモデルパラメーターを学習する代わりとして有効であり、さらに性能を1%ポイント改善します（行11と行5の比較）。LoRA を使うと学習精度と検証精度の差が約1%小さくなることからもわかるように、これは主に過学習（overfitting）が減ったためと考えられます。さらに、更新するパラメーターが少なくて済むため、LoRA はメモリ効率も優れています。より大きなモデルを学習する場合（行12と行9の比較）も、LoRA の学習がはるかに速いことがわかります（8.12分ではなく5.79分）。
+8. **入力をサポートされる最大のコンテキスト長までパディングする場合と最長の学習例に合わせる場合（行1と行13）**: 入力をサポートされる最大のコンテキスト長までパディングすると、性能は大幅に悪くなります。
+9. **パディングありとパディングなし（行1と行14・15、および行16）**: `--no_padding` オプションはデータセットのパディングを無効にします。入力の長さが可変になるため、バッチサイズ1でモデルを学習する必要があります。その結果、テスト精度は向上しますが、学習に時間がかかります。行15では、他の実験と同じバッチサイズになるように8ステップの勾配累積（gradient accumulation）も有効にしています。これにより過学習が抑えられ、テストセットの精度がわずかに向上します。行16ではパディングを行いますが、トークン位置は最後の非パディングトークンに基づいて選択します。行16は、勾配累積を使う行15と数学的には同様になるはずです。ただし、トークン数が等しくない場合の勾配累積にはいくつかの課題があるため、小さな違いが生じる可能性があります（この点は[こちら](https://unsloth.ai/blog/gradient)のブログ記事で議論されています）。
+10. **因果アテンションマスクの無効化（行1と行17）**: マルチヘッドアテンションモジュールで使われる因果アテンションマスクを無効にします。つまり、すべてのトークンが他のすべてのトークンにアテンションできるようになります。モデルの精度は、因果マスクを使う GPT モデルと比べてわずかに向上します。
+11. **損失と逆伝播（backpropagation）でパディングのインデックスを無視する（行1と行18）**: `--ignore_index 50256` を設定すると、PyTorch の `cross_entropy` 損失関数で `<|endoftext|>` パディングトークンが除外されます。この場合、出力層を置き換えて二値分類の例ではトークン ID が0か1になるようにしているため、効果はありません。ただし、この設定は第7章でモデルをインストラクションチューニングする際に役立ちます。
+12. **すべてのトークンにわたって埋め込みを平均する（行1と行19）**: `--average_embeddings` を設定すると、すべてのトークンにわたって埋め込みを平均します。このオプションを使わない場合（既定）、選択したトークン位置（`--trainable_token_pos` で指定）の出力埋め込みだけが考慮されます。たとえば、最後のトークンの埋め込みです。`--average_embeddings` を有効にすると、すべてのトークンの埋め込みが `--trainable_token_pos` で選んだ位置（既定では最後のトークン）に平均プーリングされます。これにより、実行時間の増加はごくわずか（0.28分から0.32分）で性能が 95.00% から 96.33% に向上していることがわかります。実際に検討する価値があるかもしれません。

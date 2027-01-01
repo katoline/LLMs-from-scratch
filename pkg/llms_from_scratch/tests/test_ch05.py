@@ -18,7 +18,7 @@ from torch.utils.data import Subset, DataLoader
 
 GPT_CONFIG_124M = {
     "vocab_size": 50257,
-    "context_length": 256,  # Shortened for test speed
+    "context_length": 256,  # テストを高速化するため短縮
     "emb_dim": 768,
     "n_heads": 12,
     "n_layers": 12,
@@ -40,7 +40,7 @@ def test_train_simple(tmp_path, ModelClass):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     ##############################
-    # Download data if necessary
+    # 必要に応じてデータをダウンロードする
     ##############################
     file_path = tmp_path / "the-verdict.txt"
     url = "https://raw.githubusercontent.com/rasbt/LLMs-from-scratch/main/ch02/01_main-chapter-code/the-verdict.txt"
@@ -56,7 +56,7 @@ def test_train_simple(tmp_path, ModelClass):
             text_data = f.read()
 
     ##############################
-    # Set up dataloaders
+    # データローダーをセットアップする
     ##############################
     train_ratio = 0.90
     split_idx = int(train_ratio * len(text_data))
@@ -81,14 +81,14 @@ def test_train_simple(tmp_path, ModelClass):
         num_workers=0
     )
 
-    # Limit to 1 batch for speed
+    # 速度のため 1 バッチに制限する
     train_subset = Subset(train_loader.dataset, range(1))
     one_batch_train_loader = DataLoader(train_subset, batch_size=1)
     val_subset = Subset(val_loader.dataset, range(1))
     one_batch_val_loader = DataLoader(val_subset, batch_size=1)
 
     ##############################
-    # Train model
+    # モデルを学習する
     ##############################
     model = ModelClass(GPT_CONFIG_124M)
     model.to(device)

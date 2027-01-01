@@ -1,76 +1,63 @@
-# Recommendations for Getting the Most Out of a Technical Book
+# 技術書を最大限に活用するための推奨事項
 
-Below are a few notes I previously shared when readers ask how to get the most out of my building large language model from scratch book(s).
+以下は、読者から「一から大規模言語モデルを構築する書籍を最大限に活用するにはどうすればよいか」と質問されたときに、私が以前共有したメモです。
 
 
-I follow a similar approach when I read technical books myself. It is not meant as a universal recipe, but it may be a helpful starting point.
+私自身も技術書を読むときは同様のアプローチを実践しています。万能なレシピというわけではありませんが、出発点として役立つかもしれません。
 
-For this particular book, I strongly suggest reading it in order since each chapter depends on the previous one. And for each chapter, I recommend the following steps.
-
-&nbsp;
-### 1) First read (offline)
-
-I recommend reading the chapter from start to finish without any coding, yet.
-The goal of this first read-through is to get the big picture first.
-
-Ideally, I recommend reading the chapter away from the computer. A physical copy works
-well, but a digital device without distractions (no browser, social media, or
-email) works, too.
-
-Personally, I read both on paper and on an e-ink tablet. While I have used
-e-ink tablets since 2018, and always try to read more on e-ink, I still notice
-that physical copies help me focus better. That is also why I sometimes print
-research papers that are challenging or that I really want to understand in
-detail.
-
-My recommendation is to make the first read-through a short, focused 20-minute reading
-session with minimal distractions and without overthinking it or getting stuck
-with details.
-
-Highlighting or annotating confusing or interesting parts is
-fine, but I would not look things up at this stage. I just suggest reading, but
-not running any code yet. This first pass is meant to understand the bigger picture.
+本書については、各章が前の章に依存しているため、順番に読むことを強くおすすめします。そして、各章ごとに次の手順を実践することをおすすめします。
 
 &nbsp;
-### 2) Second read (with code)
+### 1) 1回目の通読（コードなし）
 
-On the second read-through, I recommend typing up and running the code from the chapter. Copying code is tempting because retyping is a lot of work, but when I read other technical books, it usually helps me to think about the code a bit more (versus just glancing over it). 
+まずはコードを書かずに、章を最初から最後まで読み通すことをおすすめします。
+この1回目の通読の目的は、全体像を先につかむことです。
 
-If I get different results than in the book, I would check the book's GitHub repo and try the code from there. If I still get different results, I would try to see if it's due to different package versions, random seeds, CPU/CUDA, etc. If I then still can't figure it out, asking the author would not be a bad idea (via the book forum, public GitHub repo issues or discussions, and as a last resort, email).
+理想的には、コンピューターから離れて章を読むことをおすすめします。紙の本が向いていますが、気が散る要因のないデジタル端末（ブラウザー、SNS、メールを開かない状態）でも構いません。
 
-&nbsp;
-### 3) Exercises
+私は個人的に、紙の本と電子ペーパー端末の両方で読んでいます。2018年から電子ペーパー端末を使っていて、なるべく電子ペーパーで読むようにしていますが、それでも紙の本のほうが集中しやすいと感じることがあります。難しい論文や細部まで理解したい論文をときどき印刷するのも、そのためです。
 
-After the second read-through, retyping and running the code, it's usually a good time to try the exercises. It's great for solidifying one's understanding or tinkering with a problem in a semi-structured way. If the exercise is too challenging, it's okay to look at the solution. However, I would still recommend giving it a solid try first.
+1回目の通読は、気が散る要因を最小限にして、20分ほど短時間で集中して読み、細部で立ち止まったり考え込んだりしないことをおすすめします。
 
-&nbsp;
-### 4) Review notes and explore further
-
-Now, after reading the chapter, running the code, and doing the exercises, I recommend going back to highlights and annotations from the previous two read-throughs and seeing if there's still something unclear.
-
-This is also a good time to look up additional references or do a quick search to clarify anything that still feels unresolved. But even if everything makes sense, reading more about a topic of interest is not a bad idea.
-
-At this stage, it also makes sense to write down or transfer useful insights, code snippets, etc., to your favorite note-taking app. 
+分かりにくい部分や興味深い部分に線を引いたり注釈を付けたりするのは構いませんが、この段階では調べ物をしないようにしています。とにかく読み進め、まだコードは実行しないことをおすすめします。この最初の通読は、全体像を理解するためのものです。
 
 &nbsp;
-### 5) Use the ideas in a project
+### 2) 2回目の通読（コードを使う）
 
-The previous steps were all about soaking up knowledge. Now, see if you can use certain aspects of a chapter in your own project. Or maybe build a small project using the code from the book as a starting point. For inspiration, check out the bonus materials, which are basically mini-projects I did to satisfy my own curiosity.
+2回目の通読では、章のコードを自分で打ち込んで実行することをおすすめします。コピーするほうが楽なので魅力的ですが、他の技術書でもそうだったように、コードを自分で打ち込むと（ただ眺めるだけの場合と比べて）コードについて少し深く考える助けになります。
 
-For example, after reading about the multi-head attention mechanisms and implementing the LLM, you may wonder how well a model with grouped-query attention performs, or how much of a difference RMSNorm vs LayerNorm really makes. And so forth.
-
-There could also be smaller aspects that could be useful in your own projects. For example, sometimes it is a tiny detail that ends up being useful, like testing whether
-explicitly calling `torch.mps.manual_seed(seed)` changes anything
-compared to using `torch.manual_seed(seed)` alone.
-
-Eventually, though, I somehow want to use that knowledge. This could involve using the main concept from the chapter, but also sometimes minor tidbits I learned along the way, e.g., even trivial things like whether it actually makes a difference in my project to explicitly call 
-`torch.mps.manual_seed(seed)` instead of just `torch.manual_seed(seed)`.
+本に書かれている結果と違う結果になった場合は、書籍の GitHub リポジトリを確認し、そこのコードを試してみてください。それでも結果が違う場合は、パッケージのバージョンや乱数シード、CPU/CUDA の違いなどが原因でないか確認してみてください。それでも分からない場合は、著者に質問するのもよいでしょう（書籍のフォーラム、公開 GitHub リポジトリの Issue や Discussions、最後の手段としてメールなど）。
 
 &nbsp;
-### Additional thoughts
+### 3) 演習問題
 
-Of course, none of the above is set in stone. If the topic is overall very familiar or easy, and I am primarily reading the book to get some information in later chapters, skimming a chapter is ok (to not waste my time).
+2回目の通読でコードを打ち込んで実行した後は、演習問題に取り組むのにちょうどよいタイミングです。理解を定着させたり、半ば体系立てて問題をいじったりするのに役立ちます。演習問題が難しすぎる場合は解答を見ても構いませんが、まずはしっかり取り組むことをおすすめします。
 
-Also, for chapters that don't have any code (for example, the introductory chapter 1), it makes of course sense to skip the code-related steps.
+&nbsp;
+### 4) メモを見直してさらに調べる
 
-Anyway, I hope this is useful. And happy reading and learning!
+章を読み、コードを実行し、演習問題を解いたところで、最初の2回の通読で付けたハイライトや注釈に戻り、まだ分からない点がないか確認することをおすすめします。
+
+このタイミングは、参照資料を追加で調べたり、まだすっきりしない点を簡単に検索して確認したりするのにも適しています。ただ、すべて理解できたとしても、興味を持ったトピックについてさらに読むのは悪くないでしょう。
+
+この段階では、役立つ知見やコードスニペットなどを、お気に入りのメモアプリに書き留めたり移したりするのもよいでしょう。
+
+&nbsp;
+### 5) アイデアをプロジェクトで使う
+
+これまでの手順はすべて知識を吸収するためのものでした。ここで、章の内容の一部を自分のプロジェクトで使えないか考えてみてください。あるいは、本書のコードを出発点にして小さなプロジェクトを作ってみるのもよいでしょう。ヒントとしては、追加教材を参考にしてください。これらは基本的に、私自身の好奇心を満たすために作ったミニプロジェクトです。
+
+たとえば、マルチヘッドアテンション（multi-head attention）機構について読み、LLM を実装した後には、グループ化クエリ・アテンション（grouped-query attention）を使ったモデルがどの程度うまく動作するのか、RMSNorm と LayerNorm では実際にどれほどの差が出るのか、といったことが気になるかもしれません。ほかにもいろいろあります。
+
+自分のプロジェクトに役立つ小さな要素もあるかもしれません。たとえば、`torch.mps.manual_seed(seed)` を明示的に呼び出すことで、`torch.manual_seed(seed)` だけを使う場合と比べて何か変わるのかを試す、といった些細な詳細が役に立つことがあります。
+
+最終的には、こうした知識を何とかして活用したいと考えています。章の中心的な概念を使うこともあれば、途中で学んだちょっとした知識を使うこともあります。たとえば、プロジェクトの中で `torch.mps.manual_seed(seed)` を明示的に呼び出すのと、単に `torch.manual_seed(seed)` を使うのとで実際に違いが出るのか、といった一見些細なことでも構いません。
+
+&nbsp;
+### 補足
+
+もちろん、上記の内容はすべて絶対的な決まりではありません。トピック全体がよく知っていて簡単で、主な目的が後の章にある情報を得ることなら、章をざっと流し読みしても構いません（時間を無駄にしないため）。
+
+また、コードがない章（たとえば導入の第1章）では、コード関連の手順を省略するのは当然です。
+
+ともあれ、この内容がお役に立てば幸いです。読書と学習を楽しんでください！

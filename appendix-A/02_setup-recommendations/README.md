@@ -1,8 +1,8 @@
-## Python and Environment Setup Recommendations
+## Python と環境セットアップの推奨事項
 
 
 
-Please see the [README.md](../../setup/README.md) in the [setup](../../setup) directory for Python installation and setup recommendations.
+Python のインストールとセットアップの推奨事項については、[setup](../../setup) ディレクトリにある [README.md](../../setup/README.md) を参照してください。
 
 
 

@@ -1,3 +1,3 @@
-# CPU/MPS Discrepancies
+# CPU と MPS デバイス間の差異
 
-This folder collects examples of where CPU and MPS devices behave differently in PyTorch.
+このフォルダーには、PyTorch で CPU と MPS デバイスの動作が異なる例をまとめています。

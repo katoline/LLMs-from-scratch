@@ -14,7 +14,7 @@ from gpt_with_kv_dsa import (
 
 
 def import_transformers_dsa_model():
-    """Import the reference DSA model from the installed Transformers package."""
+    """インストールされた Transformers パッケージから参照 DSA モデルをインポートする。"""
     try:
         from transformers import GlmMoeDsaConfig, GlmMoeDsaModel
     except ImportError as err:
@@ -24,7 +24,7 @@ def import_transformers_dsa_model():
 
 
 def test_output_shape():
-    """Output shape must be (batch, seq_len, d_out)."""
+    """出力形状は (batch, seq_len, d_out) でなければならない。"""
     torch.manual_seed(0)
     b, T, d = 2, 20, 128
     attn = MultiHeadAttentionWithDSA(
@@ -37,7 +37,7 @@ def test_output_shape():
 
 
 def test_causal_property():
-    """Tokens at position p must not be affected by tokens at positions > p."""
+    """位置 p のトークンは、位置 p より後ろのトークンの影響を受けない。"""
     torch.manual_seed(1)
     b, T, d = 1, 20, 128
     attn = MultiHeadAttentionWithDSA(
@@ -47,7 +47,7 @@ def test_causal_property():
     x = torch.randn(b, T, d)
     out_full = attn(x)
 
-    # Replace tokens at positions 6+ with random noise
+    # 位置 6 以降のトークンをランダムなノイズに置き換える
     x_noisy = x.clone()
     x_noisy[:, 6:, :] = torch.randn(b, T - 6, d)
     out_noisy = attn(x_noisy)
@@ -56,7 +56,7 @@ def test_causal_property():
 
 
 def test_sparsity():
-    """Each query must attend to at most topk tokens."""
+    """各クエリは最大で topk 個のトークンにだけアテンションする。"""
     torch.manual_seed(2)
     b, T, d = 1, 20, 128
     topk = 5
@@ -66,7 +66,7 @@ def test_sparsity():
     )
     x = torch.randn(b, T, d)
 
-    # Reconstruct the combined (causal + sparse) mask
+    # 結合された（因果 + スパース）マスクを再構築する
     q_pos = torch.arange(T)
     k_pos = torch.arange(T)
     causal_bool = q_pos.unsqueeze(-1) < k_pos.unsqueeze(0)
@@ -87,7 +87,7 @@ def test_sparsity():
     reason="Transformers reference test is too expensive for GitHub Actions",
 )
 def test_indexer_matches_transformers_reference():
-    """The indexer must match the Transformers DSA scoring path."""
+    """インデクサーは Transformers の DSA スコアリング経路と一致しなければならない。"""
     torch.manual_seed(4)
     b, T, d = 2, 6, 32
     topk = 3
@@ -136,7 +136,7 @@ def test_indexer_matches_transformers_reference():
 
 
 def test_cache_consistency():
-    """Cached and non-cached generation must produce identical token sequences."""
+    """キャッシュあり生成とキャッシュなし生成は同一のトークン系列を生成しなければならない。"""
     tokenizer = tiktoken.get_encoding("gpt2")
     encoded = tokenizer.encode("Hello, I am")
     cfg = {
@@ -149,7 +149,7 @@ def test_cache_consistency():
         "qkv_bias": False,
         "index_n_heads": 2,
         "index_head_dim": 32,
-        "topk": 200,   # large topk == full attention, so both modes match exactly
+        "topk": 200,   # 大きな topk はフルアテンションと同じなので、両方のモードが完全に一致する
     }
     torch.manual_seed(42)
     model = GPTModel(cfg)
@@ -161,7 +161,7 @@ def test_cache_consistency():
 
 
 def dense_attention_reference(attn, x):
-    """Dense causal attention using the same projections as the DSA module."""
+    """DSA モジュールと同じ射影を使った密な因果アテンション。"""
     b, T, _ = x.shape
 
     queries = attn.W_query(x).view(b, T, attn.num_heads, attn.head_dim).transpose(1, 2)
@@ -179,7 +179,7 @@ def dense_attention_reference(attn, x):
 
 
 def test_topk_full_equals_dense():
-    """With topk >= seq_len the sparse mask is all-zeros -> identical to dense attention."""
+    """topk が系列長以上ならスパースマスクはすべて 0 になり、密なアテンションと一致する。"""
     torch.manual_seed(3)
     b, T, d = 1, 10, 64
 

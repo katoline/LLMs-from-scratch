@@ -7,8 +7,8 @@ import torch
 
 
 def add_unused_shared_kv_weights(model, hf_state):
-    # Transformers omits the unused K/V weights in shared layers, but the
-    # official checkpoints include them and the notebook loader expects them.
+    # Transformers は共有層の未使用の K/V の重みを省略するが、
+    # 公式チェックポイントには含まれており、ノートブックのローダーはそれを前提としている。
     hf_state = dict(hf_state)
     for layer_idx, block in enumerate(model.blocks):
         if block.att.is_kv_shared_layer:
@@ -20,7 +20,7 @@ def add_unused_shared_kv_weights(model, hf_state):
 
 
 def register_scaled_embedding_hook(model, traces):
-    # Transformers scales inside the embedding layer. The notebook scales its output.
+    # Transformers は埋め込み層の内部でスケーリングするが、ノートブックは出力をスケーリングする。
     scale = model.cfg["emb_dim"] ** 0.5
 
     def _record(_, __, output):

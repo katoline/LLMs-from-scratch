@@ -1,21 +1,21 @@
-# Chapter 3: Coding Attention Mechanisms
+# 第3章: アテンション（attention）機構の実装
 
 &nbsp;
-## Main Chapter Code
+## メイン章のコード
 
-- [01_main-chapter-code](01_main-chapter-code) contains the main chapter code.
+- [01_main-chapter-code](01_main-chapter-code) には、メイン章のコードが含まれています。
 
 &nbsp;
-## Bonus Materials
+## 追加教材
 
-- [02_bonus_efficient-multihead-attention](02_bonus_efficient-multihead-attention) implements and compares different implementation variants of multihead-attention
-- [03_understanding-buffers](03_understanding-buffers) explains the idea behind PyTorch buffers, which are used to implement the causal attention mechanism in chapter 3
+- [02_bonus_efficient-multihead-attention](02_bonus_efficient-multihead-attention) では、マルチヘッドアテンション（multihead-attention）のさまざまな実装バリエーションを実装し、比較しています
+- [03_understanding-buffers](03_understanding-buffers) では、第3章で因果的アテンション（causal attention）機構を実装するために使われる PyTorch のバッファ（buffer）の考え方を解説しています
 
 
 
-In the video below, I provide a code-along session that covers some of the chapter contents as supplementary material.
+以下の動画では、章の内容の一部を補足資料として扱うコード実装の様子をお届けします。
 
 <br>
 <br>
 
-[![Link to the video](https://img.youtube.com/vi/-Ll8DtpNtvk/0.jpg)](https://www.youtube.com/watch?v=-Ll8DtpNtvk)
+[![動画へのリンク](https://img.youtube.com/vi/-Ll8DtpNtvk/0.jpg)](https://www.youtube.com/watch?v=-Ll8DtpNtvk)

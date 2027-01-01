@@ -25,7 +25,7 @@ def import_notebook_defs():
 @pytest.fixture
 def dummy_input():
     torch.manual_seed(123)
-    return torch.randint(0, 100, (1, 8))  # batch size 1, seq length 8
+    return torch.randint(0, 100, (1, 8))  # バッチサイズ 1、系列長 8
 
 
 @pytest.fixture
@@ -64,7 +64,7 @@ def test_dummy_tiny_aya_forward(dummy_cfg_base, dummy_input, import_notebook_def
 def test_tiny_aya_base_equivalence_with_transformers(import_notebook_defs):
     from transformers import Cohere2Config, Cohere2ForCausalLM
 
-    # Tiny config so the test is fast
+    # テストを高速にするための小さな設定
     cfg = {
         "vocab_size": 257,
         "context_length": 8,
@@ -118,8 +118,8 @@ def test_tiny_aya_base_equivalence_with_transformers(import_notebook_defs):
 
 
 def _make_tokenizer_with_bos_post_processor(tmp_path):
-    # Mimics the Tiny Aya tokenizer.json, whose post-processor
-    # prepends <BOS_TOKEN> when special tokens are added
+    # Tiny Aya の tokenizer.json を模したもの。特殊トークンを追加すると
+    # ポストプロセッサーが先頭に <BOS_TOKEN> を付加する
     from tokenizers import Tokenizer
     from tokenizers.models import WordLevel
     from tokenizers.pre_tokenizers import Whitespace
@@ -152,10 +152,10 @@ def test_tiny_aya_chat_prompt_has_single_bos(tmp_path, import_notebook_defs):
     tokenizer = import_notebook_defs.TinyAyaTokenizer(_make_tokenizer_with_bos_post_processor(tmp_path))
     prompt = import_notebook_defs.apply_chat_template("hello")
 
-    # The chat template already contains <BOS_TOKEN>
+    # チャットテンプレートにはすでに <BOS_TOKEN> が含まれている
     ids = tokenizer.encode(prompt, add_special_tokens=False)
     assert ids[0] == tokenizer.bos_token_id
     assert ids.count(tokenizer.bos_token_id) == 1
 
-    # Plain text still gets the BOS token from the tokenizer
+    # プレーンテキストにはトークナイザーが BOS トークンを付与する
     assert tokenizer.encode("hello") == [tokenizer.bos_token_id, tokenizer._tok.token_to_id("hello")]

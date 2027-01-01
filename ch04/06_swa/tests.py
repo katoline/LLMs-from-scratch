@@ -127,12 +127,12 @@ def test_estimator_totals_match_measured_model_cache():
         return (att.cache_k.numel() * att.cache_k.element_size()
                 + att.cache_v.numel() * att.cache_v.element_size())
 
-    # Full-attention GQA layers: estimator total equals the measured model cache
+    # フルアテンションの GQA 層: 推定合計は計測したモデルキャッシュと一致する
     assert res["total_gqa_allfull"] == measured_cache_bytes(n_kv_groups, context_length) * n_layers
-    # MHA is GQA with one KV head per query head
+    # MHA はクエリヘッドごとに 1 つの KV ヘッドを持つ GQA と等価
     assert res["total_mha_allfull"] == measured_cache_bytes(n_heads, context_length) * n_layers
 
-    # SWA layers: estimator uses the real model's capped window cache
+    # SWA 層: 推定は実モデルの上限付きウィンドウキャッシュを使う
     swa_att = MultiHeadAttentionWithSWA(
         d_in=emb_dim, d_out=emb_dim, dropout=0.0, num_heads=n_heads,
         sliding_window_size=window,
@@ -144,15 +144,15 @@ def test_estimator_totals_match_measured_model_cache():
     swa_measured = (swa_att.cache_k.numel() * swa_att.cache_k.element_size()
                     + swa_att.cache_v.numel() * swa_att.cache_v.element_size())
     assert swa_att.cache_k.size(1) == window
-    # 1 SWA layer + 1 full MHA layer
+    # SWA 1 層 + フル MHA 1 層
     assert res["total_mixed_mha"] == swa_measured + measured_cache_bytes(n_heads, context_length)
 
 
 @pytest.mark.parametrize("context_length,emb_dim,n_heads,n_layers,n_kv_groups,swa_ratio", [
-    (256, 4096, 32, 32, 4, "5:1"),  # Prompt shorter than the SWA window.
-    (2048, 4096, 32, 32, 4, "5:1"),  # Prompt exactly fills the window.
-    (4096, 4096, 48, 36, 4, "5:1"),  # README plot's rounded head dimension.
-    (4096, 96, 6, 2, 3, "1:5"),  # Incomplete layer block starts with SWA.
+    (256, 4096, 32, 32, 4, "5:1"),  # プロンプトが SWA ウィンドウより短い。
+    (2048, 4096, 32, 32, 4, "5:1"),  # プロンプトがウィンドウをちょうど埋める。
+    (4096, 4096, 48, 36, 4, "5:1"),  # README のプロットの丸められたヘッド次元。
+    (4096, 96, 6, 2, 3, "1:5"),  # 端数が出る層ブロックが SWA から始まる。
 ])
 def test_plot_matches_estimator(context_length, emb_dim, n_heads, n_layers, n_kv_groups, swa_ratio):
     import memory_estimator_swa as est

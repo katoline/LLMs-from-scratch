@@ -23,7 +23,7 @@ from torch.utils.data import DataLoader, Subset
 def test_train_classifier(tmp_path):
 
     ########################################
-    # Download and prepare dataset
+    # データセットをダウンロードして準備する
     ########################################
 
     url = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
@@ -52,7 +52,7 @@ def test_train_classifier(tmp_path):
     test_df.to_csv(tmp_path / "test.csv", index=None)
 
     ########################################
-    # Create data loaders
+    # データローダーを作成する
     ########################################
     tokenizer = tiktoken.get_encoding("gpt2")
 
@@ -89,10 +89,10 @@ def test_train_classifier(tmp_path):
     )
 
     ########################################
-    # Load pretrained model
+    # 事前学習済みモデルを読み込む
     ########################################
 
-    # Small GPT model for testing purposes
+    # テスト用の小さな GPT モデル
     BASE_CONFIG = {
         "vocab_size": 50257,
         "context_length": 120,
@@ -107,7 +107,7 @@ def test_train_classifier(tmp_path):
     device = "cpu"
 
     ########################################
-    # Modify and pretrained model
+    # 事前学習済みモデルを変更する
     ########################################
 
     for param in model.parameters():
@@ -126,7 +126,7 @@ def test_train_classifier(tmp_path):
         param.requires_grad = True
 
     ########################################
-    # Finetune modified model
+    # 変更したモデルをファインチューニングする
     ########################################
 
     torch.manual_seed(123)

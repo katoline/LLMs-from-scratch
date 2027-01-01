@@ -1,0 +1,7 @@
+{
+  "commands": [
+    "python3 .harness/verify.py",
+    "uv run --script .github/scripts/check_links.py ./",
+    "uvx ruff check ."
+  ]
+}

@@ -3,9 +3,9 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# This file collects all the relevant code that we covered thus far
-# throughout Chapters 3-4, adapted to use Grouped-Query Attention (GQA).
-# This file can be run as a standalone script.
+# このファイルには、これまでに学んだ第 3 章から第 4 章までの関連するコードを、
+# グループ化クエリ・アテンション（GQA）を使うように改変してまとめています。
+# このファイルは単体のスクリプトとして実行できます。
 
 import argparse
 import time
@@ -15,7 +15,7 @@ import torch.nn as nn
 
 
 #####################################
-# NEW: GQA instead of MHA
+# NEW: MHA の代わりに GQA を使う
 #####################################
 class GroupedQueryAttention(nn.Module):
     def __init__(
@@ -45,12 +45,12 @@ class GroupedQueryAttention(nn.Module):
     def forward(self, x, use_cache=False):
         b, num_tokens, _ = x.shape
 
-        # Apply projections
+        # 射影を適用する
         queries = self.W_query(x)  # (b, num_tokens, num_heads * head_dim)
         keys = self.W_key(x)       # (b, num_tokens, num_kv_groups * head_dim)
         values = self.W_value(x)   # (b, num_tokens, num_kv_groups * head_dim)
 
-        # Reshape
+        # 形状を変換する
         queries = queries.view(b, num_tokens, self.num_heads, self.head_dim).transpose(1, 2)
         keys_new = keys.view(b, num_tokens, self.num_kv_groups, self.head_dim).transpose(1, 2)
         values_new = values.view(b, num_tokens, self.num_kv_groups, self.head_dim).transpose(1, 2)
@@ -68,23 +68,23 @@ class GroupedQueryAttention(nn.Module):
                 self.cache_k, self.cache_v = None, None
                 self.ptr_current_pos = 0
 
-        # Expand keys and values to match the number of heads
-        # Shape: (b, num_heads, num_tokens, head_dim)
-        keys = keys_base.repeat_interleave(self.group_size, dim=1)  # Shape: (b, num_heads, num_tokens, head_dim)
-        values = values_base.repeat_interleave(self.group_size, dim=1)  # Shape: (b, num_heads, num_tokens, head_dim)
-        # For example, before repeat_interleave along dim=1 (query groups):
+        # ヘッド数に合わせてキーとバリューを拡張する
+        # 形状: (b, num_heads, num_tokens, head_dim)
+        keys = keys_base.repeat_interleave(self.group_size, dim=1)  # 形状: (b, num_heads, num_tokens, head_dim)
+        values = values_base.repeat_interleave(self.group_size, dim=1)  # 形状: (b, num_heads, num_tokens, head_dim)
+        # たとえば、dim=1（クエリグループ）方向に repeat_interleave する前は:
         #   [K1, K2]
-        # After repeat_interleave (each query group is repeated group_size times):
+        # repeat_interleave の後（各クエリグループが group_size 回繰り返される）:
         #   [K1, K1, K2, K2]
-        # If we used regular repeat instead of repeat_interleave, we'd get:
+        # repeat_interleave の代わりに通常の repeat を使うと、次のようになる:
         #   [K1, K2, K1, K2]
 
-        # Compute scaled dot-product attention (aka self-attention) with a causal mask
-        # Shape: (b, num_heads, num_tokens, num_tokens)
-        attn_scores = queries @ keys.transpose(2, 3)  # Dot product for each head
+        # 因果マスクを使ってスケール付きドット積アテンション（scaled dot-product attention、いわゆる自己アテンション）を計算する
+        # 形状: (b, num_heads, num_tokens, num_tokens)
+        attn_scores = queries @ keys.transpose(2, 3)  # 各ヘッドの内積
 
         ####################################################
-        # causal mask
+        # 因果マスク
         num_tokens_Q = queries.shape[-2]
         num_tokens_K = keys.shape[-2]
         device = queries.device
@@ -102,19 +102,19 @@ class GroupedQueryAttention(nn.Module):
         k_positions = torch.arange(num_tokens_K, device=device, dtype=torch.long)
         mask = q_positions.unsqueeze(-1) < k_positions.unsqueeze(0)
 
-        # Use the mask to fill attention scores
+        # マスクを使ってアテンションスコアを埋める
         attn_scores = attn_scores.masked_fill(mask, -torch.inf)
 
         attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
         assert keys.shape[-1] == self.head_dim
         attn_weights = self.dropout(attn_weights)
 
-        # Shape: (b, num_tokens, num_heads, head_dim)
+        # 形状: (b, num_tokens, num_heads, head_dim)
         context_vec = (attn_weights @ values).transpose(1, 2)
 
-        # Combine heads, where self.d_out = self.num_heads * self.head_dim
+        # ヘッドを結合する（self.d_out = self.num_heads * self.head_dim）
         context_vec = context_vec.contiguous().view(b, num_tokens, self.d_out)
-        context_vec = self.out_proj(context_vec)  # optional projection
+        context_vec = self.out_proj(context_vec)  # 任意の射影
 
         return context_vec
 
@@ -124,7 +124,7 @@ class GroupedQueryAttention(nn.Module):
 
 
 #####################################
-# Chapter 4
+# 第 4 章
 #####################################
 class LayerNorm(nn.Module):
     def __init__(self, emb_dim):
@@ -180,25 +180,25 @@ class TransformerBlock(nn.Module):
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x, use_cache=False):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
 
-        # x = self.att(x)   # Shape [batch_size, num_tokens, emb_size]
+        # x = self.att(x)   # 形状 [batch_size, num_tokens, emb_size]
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         x = self.att(x, use_cache=use_cache)
         ####################################################
 
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         x = self.ff(x)
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を足し戻す
 
         return x
 
@@ -213,7 +213,7 @@ class GPTModel(nn.Module):
         # self.trf_blocks = nn.Sequential(
         #    *[TransformerBlock(cfg) for _ in range(cfg["n_layers"])])
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         self.trf_blocks = nn.ModuleList(
             [TransformerBlock(cfg) for _ in range(cfg["n_layers"])])
 
@@ -230,7 +230,7 @@ class GPTModel(nn.Module):
         # pos_embeds = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
 
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         if use_cache:
             pos_ids = torch.arange(self.current_pos, self.current_pos + seq_len, device=in_idx.device, dtype=torch.long)
             self.current_pos += seq_len
@@ -239,12 +239,12 @@ class GPTModel(nn.Module):
         pos_embeds = self.pos_emb(pos_ids).unsqueeze(0)
         ####################################################
 
-        x = tok_embeds + pos_embeds  # Shape [batch_size, num_tokens, emb_size]
+        x = tok_embeds + pos_embeds  # 形状 [batch_size, num_tokens, emb_size]
         x = self.drop_emb(x)
 
         # x = self.trf_blocks(x)
         ####################################################
-        # KV cache-related
+        # KV キャッシュ関連
         for blk in self.trf_blocks:
             x = blk(x, use_cache=use_cache)
         ####################################################
@@ -254,7 +254,7 @@ class GPTModel(nn.Module):
         return logits
 
     ####################################################
-    # KV cache-related
+    # KV キャッシュ関連
     def reset_kv_cache(self):
         for blk in self.trf_blocks:
             blk.att.reset_cache()
@@ -270,25 +270,25 @@ def generate_text_simple_cached(model, idx, max_new_tokens,
 
     with torch.no_grad():
         if use_cache:
-            # Each generated token is fed back into the model to predict the next one,
-            # except the last token, where generation stops. This means only
-            # max_new_tokens - 1 generated tokens need space in the KV cache.
+            # 生成した各トークンは、次のトークンを予測するためにモデルへ戻される。
+            # ただし生成が終了する最後のトークンだけは戻さない。つまり KV キャッシュに
+            # 場所が必要なのは、生成した max_new_tokens - 1 個分のトークンだけになる。
             prompt_len = min(idx.shape[1], ctx_len)
             assert prompt_len + max(0, max_new_tokens - 1) <= ctx_len, (
                 "Prompt tokens plus cached generated tokens exceed context length; "
                 "the KV cache path cannot slide the window."
             )
-            # Init cache with full prompt
+            # プロンプト全体を使ってキャッシュを初期化する
             model.reset_kv_cache()
             logits = model(idx[:, -ctx_len:], use_cache=True)
 
             for step in range(max_new_tokens):
-                # a) pick the token with the highest log-probability (greedy sampling)
+                # a) 対数確率が最も高いトークンを選ぶ（貪欲サンプリング）
                 next_idx = logits[:, -1].argmax(dim=-1, keepdim=True)
-                # b) append it to the running sequence
+                # b) 生成中のシーケンスに追加する
                 idx = torch.cat([idx, next_idx], dim=1)
-                # c) feed model only the new token
-                if step + 1 < max_new_tokens:  # Skips the forward pass after the last token is generated
+                # c) モデルには新しいトークンだけを入力する
+                if step + 1 < max_new_tokens:  # 最後のトークンを生成した後の順伝播を省略する
                     logits = model(next_idx, use_cache=True)
         else:
             for _ in range(max_new_tokens):
@@ -314,20 +314,20 @@ def main():
     encoded = tokenizer.encode(start_context)
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,        # Vocabulary size
+        "vocab_size": 50257,        # 語彙サイズ
         "context_length": args.max_new_tokens + len(encoded),
-        "emb_dim": args.emb_dim,    # Embedding dimension
-        "n_heads": args.n_heads,    # Number of attention heads
-        "n_layers": args.n_layers,  # Number of layers
-        "drop_rate": 0.0,           # Dropout rate
-        "qkv_bias": False,          # Query-Key-Value bias
+        "emb_dim": args.emb_dim,    # 埋め込み次元
+        "n_heads": args.n_heads,    # アテンションヘッドの数
+        "n_layers": args.n_layers,  # 層の数
+        "drop_rate": 0.0,           # ドロップアウト率
+        "qkv_bias": False,          # クエリ・キー・バリューのバイアス
         "n_kv_groups": args.n_kv_groups
     }
     torch.manual_seed(123)
     model = GPTModel(GPT_CONFIG_124M)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device, dtype=torch.bfloat16)
-    model.eval()  # disable dropout
+    model.eval()  # ドロップアウトを無効化する
 
     encoded_tensor = torch.tensor(encoded, device=device).unsqueeze(0)
     print(f"\n{50*'='}\n{22*' '}IN\n{50*'='}")

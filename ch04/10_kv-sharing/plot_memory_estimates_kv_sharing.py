@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-"""Plot KV-cache memory for MHA, GQA, and cross-layer KV sharing."""
+"""MHA、GQA、層間 KV 共有の KV キャッシュメモリをプロットする。"""
 
 import argparse
 from pathlib import Path

@@ -8,7 +8,7 @@
 #   "pytest>=9.1.1,<10",
 # ]
 # ///
-"""Check local Markdown and notebook links with modern pytest collection APIs."""
+"""最新の pytest コレクション API を使って、ローカルの Markdown とノートブックのリンクをチェックする。"""
 
 from __future__ import annotations
 
@@ -30,14 +30,14 @@ SUPPORTED_EXTENSIONS = {".ipynb", ".md"}
 
 @dataclass(frozen=True)
 class Link:
-    """A link and the label used in pytest output."""
+    """リンクと、pytest の出力で使うラベル。"""
 
     label: str
     target: str
 
 
 class BrokenLinkError(Exception):
-    """Describe why a link check failed."""
+    """リンクチェックが失敗した理由を表す。"""
 
     def __init__(self, target: str, reason: str) -> None:
         super().__init__(reason)
@@ -46,7 +46,7 @@ class BrokenLinkError(Exception):
 
 
 def links_from_html(label: str, html: str) -> Iterator[Link]:
-    """Extract local relative links from rendered HTML."""
+    """レンダリングされた HTML からローカルの相対リンクを抽出する。"""
     parsed = html5lib.parse(html, namespaceHTMLElements=False)
     attributes = {"a": "href", "iframe": "src", "img": "src"}
 
@@ -70,7 +70,7 @@ def links_from_html(label: str, html: str) -> Iterator[Link]:
 
 
 def links_from_file(path: Path) -> Iterator[Link]:
-    """Extract local links from a Markdown file or Markdown notebook cells."""
+    """Markdown ファイルまたは Markdown のノートブックセルからローカルリンクを抽出する。"""
     if path.suffix.lower() == ".md":
         yield from links_from_html(str(path), markdown2html(path.read_text(encoding="utf-8")))
         return
@@ -83,12 +83,12 @@ def links_from_file(path: Path) -> Iterator[Link]:
 
 
 def is_ignored(target: str, patterns: list[str]) -> bool:
-    """Return whether any configured regular expression matches a target."""
+    """設定されたいずれかの正規表現がターゲットにマッチするかを返す。"""
     return any(re.match(pattern, target) for pattern in patterns)
 
 
 def local_link_error(source: Path, target: str) -> str | None:
-    """Return an error for a missing relative target, otherwise ``None``."""
+    """相対ターゲットが見つからない場合はエラーを返し、それ以外は ``None`` を返す。"""
     parsed = urlsplit(target)
     target_path = unquote(parsed.path)
 
@@ -110,7 +110,7 @@ def local_link_error(source: Path, target: str) -> str | None:
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """Register link-checker options."""
+    """リンクチェッカーのオプションを登録する。"""
     group = parser.getgroup("link checker")
     group.addoption("--check-links", action="store_true", help="Check local links for validity")
     group.addoption(
@@ -123,7 +123,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_collect_file(file_path: Path, parent: pytest.Collector) -> LinkFile | None:
-    """Collect supported documentation files when link checking is enabled."""
+    """リンクチェックが有効な場合に、サポートされるドキュメントファイルを収集する。"""
     if not parent.config.getoption("check_links"):
         return None
     if file_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
@@ -133,7 +133,7 @@ def pytest_collect_file(file_path: Path, parent: pytest.Collector) -> LinkFile |
 
 
 class LinkFile(pytest.File):
-    """Collect one pytest item per local link in a documentation file."""
+    """ドキュメントファイル内のローカルリンクごとに 1 つの pytest アイテムを収集する。"""
 
     def collect(self) -> Iterator[LinkItem]:
         patterns = self.config.getoption("check_links_ignore")
@@ -144,7 +144,7 @@ class LinkFile(pytest.File):
 
 
 class LinkItem(pytest.Item):
-    """Validate one local link."""
+    """1 つのローカルリンクを検証する。"""
 
     def __init__(self, *, target: str, **kwargs: object) -> None:
         super().__init__(**kwargs)
@@ -156,18 +156,18 @@ class LinkItem(pytest.Item):
             raise BrokenLinkError(self.target, error)
 
     def repr_failure(self, excinfo: pytest.ExceptionInfo[BaseException]) -> str:
-        """Report concise link failures."""
+        """リンクの失敗を簡潔に報告する。"""
         if isinstance(excinfo.value, BrokenLinkError):
             return f"{excinfo.value.target}: {excinfo.value.reason}"
         return super().repr_failure(excinfo)
 
     def reportinfo(self) -> tuple[Path, int | None, str]:
-        """Associate failures with the source documentation file."""
+        """失敗を元のドキュメントファイルに関連付ける。"""
         return self.path, None, self.target
 
 
 def main(arguments: list[str] | None = None) -> int:
-    """Run pytest with only this documentation collector enabled."""
+    """このドキュメントコレクターだけを有効にして pytest を実行する。"""
     args = sys.argv[1:] if arguments is None else arguments
     return pytest.main(
         ["--check-links", "-p", "no:python", *args],

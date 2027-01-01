@@ -1,85 +1,85 @@
-# DeepSeek Sparse Attention (DSA)
+# DeepSeek スパースアテンション（DeepSeek Sparse Attention、DSA）
 
-This bonus material implements the DeepSeek Sparse Attention (DSA) mechanism introduced in [DeepSeek-V3.2](https://huggingface.co/deepseek-ai/DeepSeek-V3.2) and first published in the experimental [DeepSeek-V3.2-Exp](https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp) release.
+この追加教材では、[DeepSeek-V3.2](https://huggingface.co/deepseek-ai/DeepSeek-V3.2) で導入され、実験的な [DeepSeek-V3.2-Exp](https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp) リリースで最初に公開された DeepSeek スパースアテンション（DeepSeek Sparse Attention、DSA）機構を実装します。
 
-The overview below follows the DSA discussion in [From DeepSeek V3 to V3.2: Architecture, Sparse Attention, and RL Updates](https://magazine.sebastianraschka.com/p/technical-deepseek).
+下の概要は、[From DeepSeek V3 to V3.2: Architecture, Sparse Attention, and RL Updates](https://magazine.sebastianraschka.com/p/technical-deepseek) にある DSA の議論に沿っています。
 
 &nbsp;
-## Introduction
+## はじめに
 
-Standard causal self-attention attends to all previous tokens for each query, yielding O(L²) compute and O(L) KV-cache growth with sequence length L.
+標準的な因果的自己アテンション（causal self-attention）は、各クエリについてすべての過去トークンにアテンションし、系列長 L に対して O(L²) の計算量と O(L) の KV キャッシュの増加を生み出します。
 
-[Sliding Window Attention (SWA)](../06_swa) already showed that restricting attention to a fixed local window substantially reduces this cost. In SWA, each query token attends only to a local span of nearby previous tokens.
+[スライディングウィンドウアテンション（Sliding Window Attention、SWA）](../06_swa) は、アテンションを固定のローカルウィンドウに制限することでこのコストを大幅に削減できることをすでに示しました。SWA では、各クエリトークンは近くの過去トークンの局所的な範囲だけにアテンションします。
 
 &nbsp;
 
 <img src="https://sebastianraschka.com/images/blog/2025/technical-deepseek/09.png" alt="Sliding window attention" width="800px" />
 
-*Figure 1. Sliding-window attention restricts each query token to a fixed local context window.*
+*図 1. スライディングウィンドウアテンションは、各クエリトークンを固定のローカルなコンテキストウィンドウに制限します。*
 
 &nbsp;
 
-DSA uses the same broad idea of attending to only a subset of previous tokens. However, it replaces the fixed window with a learned selection mechanism. For each query token, the model scores candidate past tokens and keeps only the most relevant ones.
+DSA は、過去トークンの部分集合だけにアテンションするという同じ大きな考え方を使います。ただし、固定のウィンドウを学習による選択機構に置き換えます。各クエリトークンについて、モデルが候補となる過去トークンにスコアを付け、最も関連性の高いものだけを残します。
 
 &nbsp;
 
 <img src="https://sebastianraschka.com/images/blog/2025/technical-deepseek/10.png" alt="DeepSeek Sparse Attention selected-token pattern" width="800px" />
 
-*Figure 2. DeepSeek Sparse Attention selects a learned subset of past tokens for each query token.*
+*図 2. DeepSeek スパースアテンションは、各クエリトークンについて学習された過去トークンの部分集合を選択します。*
 
 &nbsp;
 
-### Architecture overview
+### アーキテクチャーの概要
 
-DSA adds two components on top of standard attention.
+DSA は標準的なアテンションの上に 2 つのコンポーネントを追加します。
 
-**1. Lightning Indexer**
+**1. ライトニングインデクサー（Lightning Indexer）**
 
-For each query token $t$ and every candidate past token $s$, the indexer computes a scalar relevance score. This implementation makes the scale factors from the reference code explicit:
+各クエリトークン $t$ と候補となるすべての過去トークン $s$ について、インデクサーはスカラーの関連性スコアを計算します。この実装では、参照コードにあるスケール係数を明示しています:
 
 $$I_{t,s} = \sum_{j=1}^{H_I} \frac{w_{t,j}}{\sqrt{H_I}} \cdot \text{ReLU}\left(\frac{q_{t,j} \cdot k_s}{\sqrt{d_I}}\right)$$
 
-where:
-- $H_I$ is the number of lightweight index heads,
-- $q_{t,j}$ is the indexer query vector for token $t$ and head $j$,
-- $k_s$ is a shared indexer key vector for past token $s$,
-- $w_{t,j}$ is a learned per-head gate scaled by $1 / \sqrt{H_I}$.
+ここで:
+- $H_I$ は軽量なインデックスヘッドの数です。
+- $q_{t,j}$ は、トークン $t$ とヘッド $j$ に対するインデクサーのクエリベクトルです。
+- $k_s$ は、過去トークン $s$ に対する共有のインデクサーのキーベクトルです。
+- $w_{t,j}$ は、$1 / \sqrt{H_I}$ でスケールされた、学習されるヘッドごとのゲートです。
 
-The ReLU zeroes out negative dot-product contributions, and the gated sum aggregates across index heads into a single relevance score per past token.
+ReLU は負のドット積の寄与をゼロにし、ゲート付きの和がインデックスヘッド全体を集約して、過去トークンごとに単一の関連性スコアを作ります。
 
-In the full DeepSeek model, the indexer works with the compressed token representations from Multi-Head Latent Attention (MLA). This folder keeps the GPT implementation simpler and computes the indexer queries and keys from the regular hidden states.
+完全な DeepSeek モデルでは、インデクサーはマルチヘッド潜在アテンション（Multi-Head Latent Attention、MLA）による圧縮されたトークン表現を扱います。このフォルダーでは GPT の実装をより単純に保ち、通常の隠れ状態からインデクサーのクエリとキーを計算します。
 
-**2. Token Selector**
+**2. トークンセレクター（Token Selector）**
 
-After computing all indexer scores, only the top-K highest-scoring positions are kept. All other positions are masked to −∞ *before* the standard softmax, so the model effectively attends to only $k \ll L$ tokens.
+すべてのインデクサーのスコアを計算した後、スコア上位 K 個の位置だけを残します。それ以外の位置は標準的なソフトマックスの*前に* −∞ にマスクされるため、モデルは実質的に $k \ll L$ 個のトークンだけにアテンションします。
 
-The ReLU in the indexer is not where the final sparsity comes from. Since the scores are summed over multiple index heads, most final scores can still be nonzero. The token selector creates the sparse pattern by keeping only the top-K positions.
+最終的な疎性（sparsity）はインデクサーの ReLU から生まれるわけではありません。スコアは複数のインデックスヘッドにわたって合計されるため、最終的なスコアのほとんどは依然としてゼロでない可能性があります。トークンセレクターが上位 K 個の位置だけを残すことで疎なパターンを作ります。
 
-In a fused production implementation, this can lower attention compute from O(L²) to O(L·k). The implementation here keeps the standard dense attention score matrix and applies the DSA-selected top-K mask before softmax. This makes the selection logic easy to inspect, but it does not provide the fused-kernel compute savings.
+本番環境で融合（fused）された実装では、これによりアテンションの計算量を O(L²) から O(L·k) に下げられます。ここでの実装は標準的な密なアテンションスコア行列を保持し、ソフトマックスの前に DSA で選択された上位 K 個のマスクを適用します。これにより選択のロジックを調べやすくなっていますが、融合カーネルによる計算量の節約は得られません。
 
-The figure below summarizes the flow. The lightning indexer scores candidate tokens, the selector keeps top-K positions, and the resulting mask restricts the usual attention softmax.
+下の図に流れをまとめています。ライトニングインデクサーが候補トークンにスコアを付け、セレクターが上位 K 個の位置を残し、結果として得られるマスクが通常のアテンションのソフトマックスを制限します。
 
 &nbsp;
 
 <img src="https://sebastianraschka.com/images/blog/2025/technical-deepseek/11.png" alt="DeepSeek Sparse Attention flowchart" width="700px" />
 
-*Figure 3. DSA first scores candidate tokens, then keeps the top-K tokens for the final attention mask.*
+*図 3. DSA はまず候補トークンにスコアを付け、次に最終的なアテンションマスクのために上位 K 個のトークンを残します。*
 
 &nbsp;
-## Implementation
+## 実装
 
-`gpt_with_kv_dsa.py` provides:
+`gpt_with_kv_dsa.py` は次を提供します:
 
-| Class | Description |
+| クラス | 説明 |
 |---|---|
-| `LightningIndexer` | Lightweight multi-head scorer for past-token relevance. |
-| `MultiHeadAttentionWithDSA` | Standard MHA with DSA sparse masking + optional KV cache. |
-| `GPTModel` | GPT-style model swapping in `MultiHeadAttentionWithDSA`. |
+| `LightningIndexer` | 過去トークンの関連性を測る軽量なマルチヘッドスコアラーです。 |
+| `MultiHeadAttentionWithDSA` | DSA の疎なマスクとオプションの KV キャッシュを備えた標準的な MHA です。 |
+| `GPTModel` | `MultiHeadAttentionWithDSA` に差し替えた GPT スタイルのモデルです。 |
 
-The implementation follows the style of the other bonus material in this repository and can be run as a standalone script. It is meant to make the DSA mechanism inspectable in a small GPT-style model. It does not implement DeepSeek's full MLA stack, fused sparse kernels, or deployment-specific optimizations.
+この実装はこのリポジトリのほかの追加教材のスタイルに従っており、スタンドアロンのスクリプトとして実行できます。小さな GPT スタイルのモデルで DSA 機構を調べられるようにすることが目的です。DeepSeek の完全な MLA スタック、融合された疎カーネル、デプロイ固有の最適化は実装していません。
 
 &nbsp;
-## Usage
+## 使い方
 
 ```bash
 uv run gpt_with_kv_dsa.py \
@@ -92,32 +92,32 @@ uv run gpt_with_kv_dsa.py \
   --topk 64
 ```
 
-Key arguments:
+主な引数:
 
-| Argument | Default | Description |
+| 引数 | デフォルト | 説明 |
 |---|---|---|
-| `--index_n_heads` | 4 | Number of lightweight indexer heads (H_I). |
-| `--index_head_dim` | 64 | Dimension of each indexer head. |
-| `--topk` | 64 | Number of tokens each query attends to (k). Capped at sequence length for short sequences. |
+| `--index_n_heads` | 4 | 軽量なインデクサーヘッドの数（H_I）です。 |
+| `--index_head_dim` | 64 | 各インデクサーヘッドの次元です。 |
+| `--topk` | 64 | 各クエリがアテンションするトークン数（k）です。短い系列では系列長で上限が設けられます。 |
 
 &nbsp;
-## Relation to DeepSeek V3.2
+## DeepSeek V3.2 との関係
 
-The full-scale DeepSeek-V3.2 model uses Multi-Head Latent Attention (MLA, see [../05_mla](../05_mla)) alongside DSA, and the indexer queries are derived from the shared compressed latent representation rather than the raw input. DeepSeek-V3.2 uses the same architecture as DeepSeek-V3.2-Exp, where DSA was first introduced and tested.
+フルスケールの DeepSeek-V3.2 モデルは、DSA とともにマルチヘッド潜在アテンション（MLA、[../05_mla](../05_mla) を参照）を使い、インデクサーのクエリは生の入力ではなく共有の圧縮された潜在表現から導かれます。DeepSeek-V3.2 は、DSA が最初に導入・検証された DeepSeek-V3.2-Exp と同じアーキテクチャーを使っています。
 
-The key selection idea is reproduced here. A cheap learned dot-product scorer limits each query to the most relevant tokens before the attention softmax.
+ここでは重要な選択の考え方を再現しています。安価な学習可能なドット積スコアラーが、アテンションのソフトマックスの前に各クエリを最も関連性の高いトークンに制限します。
 
-The reported inference-cost comparison below is useful context for why DSA matters in long-context deployments. The savings depend on production kernels and serving infrastructure, so this figure should not be read as a benchmark for the teaching implementation in this folder.
+下に報告されている推論コストの比較は、長いコンテキストでのデプロイにおいて DSA がなぜ重要かという文脈を理解するのに役立ちます。節約効果は本番環境のカーネルとサービング基盤に依存するため、この図はこのフォルダーの教育用実装のベンチマークと解釈すべきではありません。
 
 &nbsp;
 
 <img src="https://sebastianraschka.com/images/blog/2025/technical-deepseek/19.png" alt="Inference cost comparison for DeepSeek Sparse Attention" width="800px" />
 
-*Figure 4. DeepSeek's reported inference-cost savings from DSA in long-context serving, from the [DeepSeek V3.2 technical report](https://huggingface.co/deepseek-ai/DeepSeek-V3.2/resolve/main/assets/paper.pdf).*
+*図 4. 長いコンテキストのサービングにおいて DSA によって報告された推論コストの節約効果です。出典は [DeepSeek V3.2 技術レポート](https://huggingface.co/deepseek-ai/DeepSeek-V3.2/resolve/main/assets/paper.pdf)です。*
 
 &nbsp;
-## References
+## 参考文献
 
-- DeepSeek V3.2 technical report: https://huggingface.co/deepseek-ai/DeepSeek-V3.2/resolve/main/assets/paper.pdf
-- DeepSeek V3.2-Exp model card & reference code: https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp
-- Sebastian Raschka's "From DeepSeek V3 to V3.2: Architecture, Sparse Attention, and RL Updates": https://magazine.sebastianraschka.com/p/technical-deepseek
+- DeepSeek V3.2 技術レポート: https://huggingface.co/deepseek-ai/DeepSeek-V3.2/resolve/main/assets/paper.pdf
+- DeepSeek V3.2-Exp モデルカードと参照コード: https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp
+- Sebastian Raschka の "From DeepSeek V3 to V3.2: Architecture, Sparse Attention, and RL Updates": https://magazine.sebastianraschka.com/p/technical-deepseek

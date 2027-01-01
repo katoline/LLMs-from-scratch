@@ -6,7 +6,7 @@
 import torch
 import chainlit
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順は次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.kv_cache.qwen3 import (
     Qwen3Model,
@@ -19,13 +19,13 @@ from llms_from_scratch.kv_cache.generate import (
 )
 
 # ============================================================
-# EDIT ME: Simple configuration
+# ここを編集: シンプルな設定
 # ============================================================
-MODEL = "0.6B"            # options: "0.6B","1.7B","4B","8B","14B","32B","30B-A3B"
-REASONING = True          # True = "thinking" chat model, False = Base
+MODEL = "0.6B"            # 選択肢: "0.6B","1.7B","4B","8B","14B","32B","30B-A3B"
+REASONING = True          # True = 思考するチャットモデル、False = ベースモデル
 DEVICE = "auto"           # "auto" | "cuda" | "mps" | "cpu"
 MAX_NEW_TOKENS = 38912
-LOCAL_DIR = None          # e.g., "Qwen3-0.6B-Base"; None auto-selects
+LOCAL_DIR = None          # 例: "Qwen3-0.6B-Base"、None なら自動選択
 # ============================================================
 
 
@@ -81,7 +81,7 @@ def get_model_and_tokenizer(qwen3_config, repo_id, local_dir, device, use_reason
     load_weights_into_qwen(model, qwen3_config, weights_dict)
     del weights_dict
 
-    model.to(device)  # safe for all but required by the MoE model
+    model.to(device)  # 通常は不要だが MoE モデルでは必要
     model.eval()
 
     tok_filename = "tokenizer.json"
@@ -112,17 +112,17 @@ async def on_start():
 @chainlit.on_message
 async def main(message: chainlit.Message):
     """
-    The main Chainlit function.
+    Chainlit のメイン関数。
     """
-    # 1) Encode input
+    # 1) 入力をエンコードする
     input_ids = TOKENIZER.encode(message.content)
     input_ids_tensor = torch.tensor(input_ids, device=DEVICE).unsqueeze(0)
 
-    # 2) Start an outgoing message we can stream into
+    # 2) ストリーミング出力を受け付ける送信メッセージを開始する
     out_msg = chainlit.Message(content="")
     await out_msg.send()
 
-    # 3) Stream generation
+    # 3) 生成結果をストリーミングする
     for tok in generate_text_simple_stream(
         model=MODEL,
         token_ids=input_ids_tensor,
@@ -133,5 +133,5 @@ async def main(message: chainlit.Message):
         piece = TOKENIZER.decode(token_id.tolist())
         await out_msg.stream_token(piece)
 
-    # 4) Finalize the streamed message
+    # 4) ストリーミングしたメッセージを確定する
     await out_msg.update()

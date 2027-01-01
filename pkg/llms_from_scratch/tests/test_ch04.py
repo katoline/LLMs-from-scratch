@@ -14,13 +14,13 @@ import tiktoken
 
 
 GPT_CONFIG_124M = {
-    "vocab_size": 50257,     # Vocabulary size
-    "context_length": 1024,  # Context length
-    "emb_dim": 768,          # Embedding dimension
-    "n_heads": 12,           # Number of attention heads
-    "n_layers": 12,          # Number of layers
-    "drop_rate": 0.1,        # Dropout rate
-    "qkv_bias": False        # Query-Key-Value bias
+    "vocab_size": 50257,     # 語彙サイズ
+    "context_length": 1024,  # コンテキスト長
+    "emb_dim": 768,          # 埋め込み次元
+    "n_heads": 12,           # アテンションヘッドの数
+    "n_layers": 12,          # 層の数
+    "drop_rate": 0.1,        # ドロップアウト率
+    "qkv_bias": False        # クエリ・キー・バリューのバイアス
 }
 
 
@@ -28,7 +28,7 @@ GPT_CONFIG_124M = {
 @pytest.mark.parametrize("generate_fn", [generate_text_simple, generate_text_simple_cached])
 def test_gpt_model_variants(ModelClass, generate_fn):
 
-    # Skip incompatible combinations
+    # 互換性のない組み合わせをスキップする
     if generate_fn is generate_text_simple and getattr(ModelClass, "reset_kv_cache", False):
         return
     if generate_fn is generate_text_simple_cached and not getattr(ModelClass, "reset_kv_cache", False):
@@ -36,7 +36,7 @@ def test_gpt_model_variants(ModelClass, generate_fn):
 
     torch.manual_seed(123)
     model = ModelClass(GPT_CONFIG_124M)
-    model.eval()  # disable dropout
+    model.eval()  # ドロップアウトを無効にする
 
     start_context = "Hello, I am"
 

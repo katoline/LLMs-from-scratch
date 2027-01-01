@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# File for internal use (unit tests)
+# 内部用のファイル（単体テスト）
 
 import importlib.util
 import sys
@@ -17,8 +17,8 @@ THIS_DIR = Path(__file__).resolve().parent
 
 
 def load_additional_experiments_module(monkeypatch):
-    # Stub out gpt_download so that importing the script does not require
-    # TensorFlow; the tests below do not download any weights.
+    # スクリプトのインポートに TensorFlow を必要としないよう、gpt_download を
+    # スタブに置き換える。以下のテストでは重みをダウンロードしない。
     gpt_download_stub = types.ModuleType("gpt_download")
     gpt_download_stub.download_and_load_gpt2 = None
     monkeypatch.setitem(sys.modules, "gpt_download", gpt_download_stub)

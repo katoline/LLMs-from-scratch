@@ -27,11 +27,10 @@ def download_and_load_file(file_path, url):
     return data
 
 
-# The book originally used the following code below
-# However, urllib uses older protocol settings that
-# can cause problems for some readers using a VPN.
-# The `requests` version above is more robust
-# in that regard.
+# 書籍ではもともと以下のコードを使用していました
+# しかし urllib は古いプロトコル設定を使うため、
+# VPN を利用している一部の読者で問題が起こる可能性があります。
+# 上記の `requests` 版はその点でより堅牢です。
 
 
 # import urllib
@@ -70,7 +69,7 @@ class InstructionDataset(Dataset):
     def __init__(self, data, tokenizer):
         self.data = data
 
-        # Pre-tokenize texts
+        # テキストを事前にトークン化する
         self.encoded_texts = []
         for entry in data:
             instruction_plus_input = format_input(entry)
@@ -92,30 +91,29 @@ def custom_collate_draft_1(
     pad_token_id=50256,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
-    # and increase the max length by +1, which will add one extra
-    # padding token below
+    # バッチ内で最長の系列を見つけ、最長長に +1 して
+    # 下でパディングトークンを 1 つ余分に追加できるようにする
     batch_max_length = max(len(item)+1 for item in batch)
 
-    # Pad and prepare inputs
+    # 入力をパディングして準備する
     inputs_lst = []
 
     for item in batch:
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to batch_max_length
+        # 系列を batch_max_length までパディングする
         padded = (
             new_item + [pad_token_id] *
             (batch_max_length - len(new_item))
         )
-        # Via padded[:-1], we remove the extra padded token
-        # that has been added via the +1 setting in batch_max_length
-        # (the extra padding token will be relevant in later codes)
+        # padded[:-1] により、batch_max_length の +1 の設定で追加された
+        # 余分なパディングトークンを取り除く
+        # （この余分なパディングトークンは後のコードで重要になる）
         inputs = torch.tensor(padded[:-1])
         inputs_lst.append(inputs)
 
-    # Convert list of inputs to tensor and transfer to target device
+    # 入力のリストをテンソルに変換し、対象のデバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     return inputs_tensor
 
@@ -125,27 +123,27 @@ def custom_collate_draft_2(
     pad_token_id=50256,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
+    # バッチ内で最長の系列を見つける
     batch_max_length = max(len(item)+1 for item in batch)
 
-    # Pad and prepare inputs
+    # 入力をパディングして準備する
     inputs_lst, targets_lst = [], []
 
     for item in batch:
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to max_length
+        # 系列を max_length までパディングする
         padded = (
             new_item + [pad_token_id] *
             (batch_max_length - len(new_item))
         )
-        inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
-        targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
+        inputs = torch.tensor(padded[:-1])  # 入力用に最後のトークンを切り捨てる
+        targets = torch.tensor(padded[1:])  # ターゲット用に右へ 1 つずらす
         inputs_lst.append(inputs)
         targets_lst.append(targets)
 
-    # Convert list of inputs to tensor and transfer to target device
+    # 入力のリストをテンソルに変換し、対象のデバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
     return inputs_tensor, targets_tensor
@@ -158,31 +156,31 @@ def custom_collate_fn(
     allowed_max_length=None,
     device="cpu"
 ):
-    # Find the longest sequence in the batch
+    # バッチ内で最長の系列を見つける
     batch_max_length = max(len(item)+1 for item in batch)
 
-    # Pad and prepare inputs and targets
+    # 入力とターゲットをパディングして準備する
     inputs_lst, targets_lst = [], []
 
     for item in batch:
         new_item = item.copy()
-        # Add an <|endoftext|> token
+        # <|endoftext|> トークンを追加する
         new_item += [pad_token_id]
-        # Pad sequences to max_length
+        # 系列を max_length までパディングする
         padded = (
             new_item + [pad_token_id] *
             (batch_max_length - len(new_item))
         )
-        inputs = torch.tensor(padded[:-1])  # Truncate the last token for inputs
-        targets = torch.tensor(padded[1:])  # Shift +1 to the right for targets
+        inputs = torch.tensor(padded[:-1])  # 入力用に最後のトークンを切り捨てる
+        targets = torch.tensor(padded[1:])  # ターゲット用に右へ 1 つずらす
 
-        # New: Replace all but the first padding tokens in targets by ignore_index
+        # 追加: ターゲット内の最初のパディングトークン以外を ignore_index に置き換える
         mask = targets == pad_token_id
         indices = torch.nonzero(mask).squeeze()
         if indices.numel() > 1:
             targets[indices[1:]] = ignore_index
 
-        # New: Optionally truncate to maximum sequence length
+        # 追加: 必要に応じて最大系列長に切り詰める
         if allowed_max_length is not None:
             inputs = inputs[:allowed_max_length]
             targets = targets[:allowed_max_length]
@@ -190,7 +188,7 @@ def custom_collate_fn(
         inputs_lst.append(inputs)
         targets_lst.append(targets)
 
-    # Convert list of inputs and targets to tensors and transfer to target device
+    # 入力とターゲットのリストをテンソルに変換し、対象のデバイスに転送する
     inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
 
@@ -211,20 +209,20 @@ def query_model(
     model="llama3",
     url="http://localhost:11434/api/chat"
 ):
-    # Create the data payload as a dictionary
+    # データペイロードを辞書として作成する
     data = {
         "model": model,
         "messages": [
             {"role": "user", "content": prompt}
         ],
-        "options": {     # Settings below are required for deterministic responses
+        "options": {     # 以下の設定は決定論的な応答を得るために必要
             "seed": 123,
             "temperature": 0,
             "num_ctx": 2048
         }
     }
 
-    # Send the POST request
+    # POST リクエストを送信する
     with requests.post(url, json=data, stream=True, timeout=30) as r:
         r.raise_for_status()
         response_data = ""

@@ -10,7 +10,7 @@ import tiktoken
 import torch
 import chainlit
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順については次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch04 import GPTModel
 from llms_from_scratch.ch06 import classify_review
@@ -21,18 +21,18 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 def get_model_and_tokenizer():
     """
-    Code to load finetuned GPT-2 model generated in chapter 6.
-    This requires that you run the code in chapter 6 first, which generates the necessary model.pth file.
+    第 6 章で作成したファインチューニング済み GPT-2 モデルを読み込むコード。
+    先に第 6 章のコードを実行して、必要な model.pth ファイルを生成しておく必要があります。
     """
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,     # Vocabulary size
-        "context_length": 1024,  # Context length
-        "emb_dim": 768,          # Embedding dimension
-        "n_heads": 12,           # Number of attention heads
-        "n_layers": 12,          # Number of layers
-        "drop_rate": 0.1,        # Dropout rate
-        "qkv_bias": True         # Query-key-value bias
+        "vocab_size": 50257,     # 語彙サイズ
+        "context_length": 1024,  # コンテキスト長
+        "emb_dim": 768,          # 埋め込みの次元
+        "n_heads": 12,           # アテンションヘッドの数
+        "n_layers": 12,          # 層の数
+        "drop_rate": 0.1,        # ドロップアウト率
+        "qkv_bias": True         # クエリ・キー・バリューのバイアス
     }
 
     tokenizer = tiktoken.get_encoding("gpt2")
@@ -45,14 +45,14 @@ def get_model_and_tokenizer():
         )
         sys.exit()
 
-    # Instantiate model
+    # モデルをインスタンス化する
     model = GPTModel(GPT_CONFIG_124M)
 
-    # Convert model to classifier as in section 6.5 in ch06.ipynb
+    # ch06.ipynb の 6.5 節と同じように、モデルを分類器に変換する
     num_classes = 2
     model.out_head = torch.nn.Linear(in_features=GPT_CONFIG_124M["emb_dim"], out_features=num_classes)
 
-    # Then load model weights
+    # 次にモデルの重みを読み込む
     checkpoint = torch.load(model_path, map_location=device, weights_only=True)
     model.load_state_dict(checkpoint)
     model.to(device)
@@ -61,19 +61,19 @@ def get_model_and_tokenizer():
     return tokenizer, model
 
 
-# Obtain the necessary tokenizer and model files for the chainlit function below
+# 下の chainlit 関数に必要なトークナイザーとモデルファイルを取得する
 tokenizer, model = get_model_and_tokenizer()
 
 
 @chainlit.on_message
 async def main(message: chainlit.Message):
     """
-    The main Chainlit function.
+    Chainlit のメイン関数。
     """
     user_input = message.content
 
     label = classify_review(user_input, model, tokenizer, device, max_length=120)
 
     await chainlit.Message(
-        content=f"{label}",  # This returns the model response to the interface
+        content=f"{label}",  # モデルの応答をインターフェースに返す
     ).send()

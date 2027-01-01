@@ -3,9 +3,9 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# This file collects all the relevant code that we covered thus far
-# throughout Chapters 3-4.
-# This file can be run as a standalone script.
+# このファイルには、これまでに学んだ
+# 第 3 章から第 4 章までの関連するコードをすべてまとめています。
+# このファイルは単体のスクリプトとして実行できます。
 
 import argparse
 import time
@@ -18,7 +18,7 @@ FFN_MEM_BYTES = []
 
 
 #####################################
-# Chapter 3
+# 第 3 章
 #####################################
 class MultiHeadAttention(nn.Module):
     def __init__(self, d_in, d_out, dropout, num_heads, qkv_bias=False):
@@ -27,16 +27,16 @@ class MultiHeadAttention(nn.Module):
 
         self.d_out = d_out
         self.num_heads = num_heads
-        self.head_dim = d_out // num_heads  # Reduce the projection dim to match desired output dim
+        self.head_dim = d_out // num_heads  # 射影の次元を目的の出力次元に合わせて縮小する
 
         self.W_query = nn.Linear(d_in, d_out, bias=qkv_bias)
         self.W_key = nn.Linear(d_in, d_out, bias=qkv_bias)
         self.W_value = nn.Linear(d_in, d_out, bias=qkv_bias)
-        self.out_proj = nn.Linear(d_out, d_out)  # Linear layer to combine head outputs
+        self.out_proj = nn.Linear(d_out, d_out)  # 各ヘッドの出力をまとめる線形層
         self.dropout = nn.Dropout(dropout)
 
         ####################################################
-        # KV cache-related code
+        # KV キャッシュ関連のコード
         self.register_buffer("cache_k", None, persistent=False)
         self.register_buffer("cache_v", None, persistent=False)
         self.ptr_current_pos = 0
@@ -45,18 +45,18 @@ class MultiHeadAttention(nn.Module):
     def forward(self, x, use_cache=False):
         b, num_tokens, d_in = x.shape
 
-        keys_new = self.W_key(x)  # Shape: (b, num_tokens, d_out)
+        keys_new = self.W_key(x)  # 形状: (b, num_tokens, d_out)
         values_new = self.W_value(x)
         queries = self.W_query(x)
 
-        # We implicitly split the matrix by adding a `num_heads` dimension
-        # Unroll last dim: (b, num_tokens, d_out) -> (b, num_tokens, num_heads, head_dim)
+        # `num_heads` 次元を追加することで、行列を暗黙的に分割する
+        # 最後の次元を展開する: (b, num_tokens, d_out) -> (b, num_tokens, num_heads, head_dim)
         keys_new = keys_new.view(b, num_tokens, self.num_heads, self.head_dim)
         values_new = values_new.view(b, num_tokens, self.num_heads, self.head_dim)
         queries = queries.view(b, num_tokens, self.num_heads, self.head_dim)
 
         ####################################################
-        # KV cache-related
+        # KV キャッシュ関連
         if use_cache:
             if self.cache_k is None:
                 self.cache_k, self.cache_v = keys_new, values_new
@@ -68,16 +68,16 @@ class MultiHeadAttention(nn.Module):
             keys, values = keys_new, values_new
         ####################################################
 
-        # Transpose: (b, num_tokens, num_heads, head_dim) -> (b, num_heads, num_tokens, head_dim)
+        # 転置: (b, num_tokens, num_heads, head_dim) -> (b, num_heads, num_tokens, head_dim)
         keys = keys.transpose(1, 2)
         queries = queries.transpose(1, 2)
         values = values.transpose(1, 2)
 
-        # Compute scaled dot-product attention (aka self-attention) with a causal mask
-        attn_scores = queries @ keys.transpose(2, 3)  # Dot product for each head
+        # 因果マスク付きでスケール付き内積アテンション（別名セルフアテンション）を計算する
+        attn_scores = queries @ keys.transpose(2, 3)  # 各ヘッドの内積
 
         ####################################################
-        # causal mask
+        # 因果マスク
         num_tokens_Q = queries.shape[-2]
         num_tokens_K = keys.shape[-2]
         device = queries.device
@@ -95,18 +95,18 @@ class MultiHeadAttention(nn.Module):
         k_positions = torch.arange(num_tokens_K, device=device, dtype=torch.long)
         mask_bool = q_positions.unsqueeze(-1) < k_positions.unsqueeze(0)
 
-        # Use the mask to fill attention scores
+        # マスクを使ってアテンションスコアを埋める
         attn_scores.masked_fill_(mask_bool, -torch.inf)
 
         attn_weights = torch.softmax(attn_scores / keys.shape[-1]**0.5, dim=-1)
         attn_weights = self.dropout(attn_weights)
 
-        # Shape: (b, num_tokens, num_heads, head_dim)
+        # 形状: (b, num_tokens, num_heads, head_dim)
         context_vec = (attn_weights @ values).transpose(1, 2)
 
-        # Combine heads, where self.d_out = self.num_heads * self.head_dim
+        # ヘッドを統合する。ここで self.d_out = self.num_heads * self.head_dim
         context_vec = context_vec.contiguous().view(b, num_tokens, self.d_out)
-        context_vec = self.out_proj(context_vec)  # optional projection
+        context_vec = self.out_proj(context_vec)  # オプションの射影
 
         return context_vec
 
@@ -116,7 +116,7 @@ class MultiHeadAttention(nn.Module):
 
 
 #####################################
-# Chapter 4
+# 第 4 章
 #####################################
 class LayerNorm(nn.Module):
     def __init__(self, emb_dim):
@@ -155,7 +155,7 @@ class GELU(nn.Module):
 #     def forward(self, x):
 #         return self.layers(x)
 
-# Uses SwiGLU instead of GeLU to make it more comparable to MoE
+# MoE と比較しやすくするため、GeLU ではなく SwiGLU を使う
 class FeedForward(nn.Module):
     def __init__(self, cfg):
         super().__init__()
@@ -183,20 +183,20 @@ class TransformerBlock(nn.Module):
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
     def forward(self, x, use_cache=False):
-        # Shortcut connection for attention block
+        # アテンションブロックのショートカット接続
         shortcut = x
         x = self.norm1(x)
 
-        # x = self.att(x)   # Shape [batch_size, num_tokens, emb_size]
+        # x = self.att(x)   # 形状 [batch_size, num_tokens, emb_size]
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         x = self.att(x, use_cache=use_cache)
         ####################################################
 
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を加える
 
-        # Shortcut connection for feed-forward block
+        # フィードフォワードブロックのショートカット接続
         shortcut = x
         x = self.norm2(x)
         use_cuda = torch.cuda.is_available()
@@ -212,7 +212,7 @@ class TransformerBlock(nn.Module):
             FFN_MEM_BYTES.append(peak_mem - base_mem)
         FFN_TIME_MS.append((time.perf_counter() - start) * 1000.0)
         x = self.drop_shortcut(x)
-        x = x + shortcut  # Add the original input back
+        x = x + shortcut  # 元の入力を加える
 
         return x
 
@@ -227,7 +227,7 @@ class GPTModel(nn.Module):
         # self.trf_blocks = nn.Sequential(
         #    *[TransformerBlock(cfg) for _ in range(cfg["n_layers"])])
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         self.trf_blocks = nn.ModuleList(
             [TransformerBlock(cfg) for _ in range(cfg["n_layers"])])
 
@@ -244,7 +244,7 @@ class GPTModel(nn.Module):
         # pos_embeds = self.pos_emb(torch.arange(seq_len, device=in_idx.device))
 
         ####################################################
-        #  KV cache-related
+        #  KV キャッシュ関連
         if use_cache:
             pos_ids = torch.arange(self.current_pos, self.current_pos + seq_len, device=in_idx.device, dtype=torch.long)
             self.current_pos += seq_len
@@ -253,12 +253,12 @@ class GPTModel(nn.Module):
         pos_embeds = self.pos_emb(pos_ids).unsqueeze(0)
         ####################################################
 
-        x = tok_embeds + pos_embeds  # Shape [batch_size, num_tokens, emb_size]
+        x = tok_embeds + pos_embeds  # 形状 [batch_size, num_tokens, emb_size]
         x = self.drop_emb(x)
 
         # x = self.trf_blocks(x)
         ####################################################
-        # KV cache-related
+        # KV キャッシュ関連
         for blk in self.trf_blocks:
             x = blk(x, use_cache=use_cache)
         ####################################################
@@ -268,7 +268,7 @@ class GPTModel(nn.Module):
         return logits
 
     ####################################################
-    # KV cache-related
+    # KV キャッシュ関連
     def reset_kv_cache(self):
         for blk in self.trf_blocks:
             blk.att.reset_cache()
@@ -283,9 +283,9 @@ def generate_text_simple_cached(model, idx, max_new_tokens,
     ctx_len = min(context_size or model_limit, model_limit)
     batch_size, base_len = idx.shape
     if use_cache:
-        # Each generated token is fed back into the model to predict the next one,
-        # except the last token, where generation stops. This means only
-        # max_new_tokens - 1 generated tokens need space in the KV cache.
+        # 生成した各トークンは、次のトークンを予測するためにモデルへ再入力する
+        # （ただし生成が止まる最後のトークンは除く）。そのため KV キャッシュに
+        # 必要な領域は max_new_tokens - 1 個の生成トークン分だけである。
         prompt_len = min(base_len, ctx_len)
         assert prompt_len + max(0, max_new_tokens - 1) <= ctx_len, (
             "Prompt tokens plus cached generated tokens exceed context length; "
@@ -304,7 +304,7 @@ def generate_text_simple_cached(model, idx, max_new_tokens,
 
     with torch.no_grad():
         if use_cache:
-            # Init cache with full prompt
+            # プロンプト全体でキャッシュを初期化する
             model.reset_kv_cache()
             prompt_start = max(0, cur_len - ctx_len)
             logits = model(generated[:, prompt_start:cur_len], use_cache=True)
@@ -313,13 +313,13 @@ def generate_text_simple_cached(model, idx, max_new_tokens,
                 torch.cuda.synchronize()
 
             for step in range(max_new_tokens):
-                # a) pick the token with the highest log-probability (greedy sampling)
+                # a) 対数確率が最も高いトークンを選ぶ（貪欲サンプリング）
                 next_idx = logits[:, -1].argmax(dim=-1)
-                # b) append it to the running sequence (in-place)
+                # b) 生成中の系列に追加する（インプレース）
                 generated[:, cur_len] = next_idx
                 cur_len += 1
-                # c) feed model only the new token
-                if step + 1 < max_new_tokens:  # Skips the forward pass after the last token is generated
+                # c) 新しいトークンだけをモデルに入力する
+                if step + 1 < max_new_tokens:  # 最後のトークンを生成した後の順伝播は省略する
                     logits = model(generated[:, cur_len - 1 : cur_len], use_cache=True)
 
                 if use_cuda:
@@ -372,20 +372,20 @@ def main():
     encoded = tokenizer.encode(start_context)
 
     GPT_CONFIG_124M = {
-        "vocab_size": 50257,            # Vocabulary size
+        "vocab_size": 50257,            # 語彙サイズ
         "context_length": args.max_new_tokens + len(encoded),
-        "emb_dim": args.emb_dim,        # Embedding dimension
-        "hidden_dim": args.hidden_dim,  # Intermediate size
-        "n_heads": args.n_heads,        # Number of attention heads
-        "n_layers": args.n_layers,      # Number of layers
-        "drop_rate": 0.0,               # Dropout rate
-        "qkv_bias": False,              # Query-Key-Value bias
+        "emb_dim": args.emb_dim,        # 埋め込み次元
+        "hidden_dim": args.hidden_dim,  # 中間層のサイズ
+        "n_heads": args.n_heads,        # アテンションヘッド数
+        "n_layers": args.n_layers,      # 層数
+        "drop_rate": 0.0,               # ドロップアウト率
+        "qkv_bias": False,              # クエリ・キー・バリューのバイアス
     }
     torch.manual_seed(123)
     model = GPTModel(GPT_CONFIG_124M)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device, dtype=torch.bfloat16)
-    model.eval()  # disable dropout
+    model.eval()  # ドロップアウトを無効化する
 
     encoded_tensor = torch.tensor(encoded, device=device).unsqueeze(0)
     print(f"\n{50*'='}\n{22*' '}IN\n{50*'='}")

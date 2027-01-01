@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# File for internal use (unit tests)
+# 内部利用向けのファイル（単体テスト）
 
 from gpt import main
 
@@ -32,9 +32,9 @@ def test_main(capsys):
     main()
     captured = capsys.readouterr()
 
-    # Normalize line endings and strip trailing whitespace from each line
+    # 改行コードを正規化し、各行の末尾の空白を取り除く
     normalized_expected = "\n".join(line.rstrip() for line in expected.splitlines())
     normalized_output = "\n".join(line.rstrip() for line in captured.out.splitlines())
 
-    # Compare normalized strings
+    # 正規化した文字列を比較する
     assert normalized_output == normalized_expected

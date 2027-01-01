@@ -1,66 +1,66 @@
-# Pretraining GPT on the Project Gutenberg Dataset
+# Project Gutenberg データセットで GPT を事前学習する
 
-The code in this directory contains code for training a small GPT model on the free books provided by Project Gutenberg.
+このディレクトリには、Project Gutenberg が提供する無料の書籍を使って小規模な GPT モデルを学習するためのコードが含まれています。
 
-As the Project Gutenberg website states, "the vast majority of Project Gutenberg eBooks are in the public domain in the US."
+Project Gutenberg のウェブサイトにあるとおり、「Project Gutenberg の電子書籍の大部分は、米国ではパブリックドメインです」。
 
-Please read the [Project Gutenberg Permissions, Licensing and other Common Requests](https://www.gutenberg.org/policy/permission.html) page for more information about using the resources provided by Project Gutenberg.
-
-&nbsp;
-## How to Use This Code
+Project Gutenberg が提供するリソースの利用に関する詳細は、[Project Gutenberg Permissions, Licensing and other Common Requests](https://www.gutenberg.org/policy/permission.html) ページをお読みください。
 
 &nbsp;
-
-### 1) Download the dataset
-
-In this section, we download books from Project Gutenberg using code from the [`pgcorpus/gutenberg`](https://github.com/pgcorpus/gutenberg) GitHub repository.
-
-As of this writing, this will require approximately 50 GB of disk space and take about 10-15 hours, but it may be more depending on how much Project Gutenberg grew since then.
+## このコードの使い方
 
 &nbsp;
-#### Download instructions for Linux and macOS users
+
+### 1) データセットをダウンロードする
+
+このセクションでは、GitHub リポジトリ [`pgcorpus/gutenberg`](https://github.com/pgcorpus/gutenberg) のコードを使って Project Gutenberg から書籍をダウンロードします。
+
+執筆時点では、約 50 GB のディスク容量が必要で、完了までに 10〜15 時間ほどかかります。ただし、その後に Project Gutenberg がどれだけ拡大したかによっては、さらに時間がかかる場合があります。
+
+&nbsp;
+#### Linux と macOS ユーザー向けのダウンロード手順
 
 
-Linux and macOS users can follow these steps to download the dataset (if you are a Windows user, please see the note below):
+Linux と macOS のユーザーは、次の手順でデータセットをダウンロードできます（Windows ユーザーの場合は、後述の注意を参照してください）。
 
-1. Set the `03_bonus_pretraining_on_gutenberg` folder as working directory to clone the `gutenberg` repository locally in this folder (this is necessary to run the provided scripts `prepare_dataset.py` and `pretraining_simple.py`). For instance, when being in the `LLMs-from-scratch` repository's folder, navigate into the *03_bonus_pretraining_on_gutenberg* folder via:
+1. `gutenberg` リポジトリをこのフォルダー内にローカルクローンするため、`03_bonus_pretraining_on_gutenberg` フォルダーを作業ディレクトリに設定します（提供されているスクリプト `prepare_dataset.py` と `pretraining_simple.py` を実行するために必要です）。たとえば、`LLMs-from-scratch` リポジトリのフォルダーにいる場合は、次のようにして *03_bonus_pretraining_on_gutenberg* フォルダーへ移動します:
 ```bash
 cd ch05/03_bonus_pretraining_on_gutenberg
 ```
 
-2. Clone the `gutenberg` repository in there:
+2. その中で `gutenberg` リポジトリをクローンします:
 ```bash
 git clone https://github.com/pgcorpus/gutenberg.git
 ```
 
-3. Navigate into the locally cloned `gutenberg` repository's folder:
+3. ローカルにクローンした `gutenberg` リポジトリのフォルダーへ移動します:
 ```bash
 cd gutenberg
 ```
 
-4. Install the required packages defined in *requirements.txt* from the `gutenberg` repository's folder:
+4. `gutenberg` リポジトリのフォルダーから、*requirements.txt* に定義されている必要なパッケージをインストールします:
 ```bash
 pip install -r requirements.txt
 ```
 
-5. Download the data:
+5. データをダウンロードします:
 ```bash
 python get_data.py
 ```
 
-6. Go back into the `03_bonus_pretraining_on_gutenberg` folder
+6. `03_bonus_pretraining_on_gutenberg` フォルダーに戻ります
 ```bash
 cd ..
 ```
 
 &nbsp;
-#### Special instructions for Windows users
+#### Windows ユーザー向けの補足手順
 
-The [`pgcorpus/gutenberg`](https://github.com/pgcorpus/gutenberg) code is compatible with both Linux and macOS. However, Windows users would have to make small adjustments, such as adding `shell=True` to the `subprocess` calls and replacing `rsync`.
+[`pgcorpus/gutenberg`](https://github.com/pgcorpus/gutenberg) のコードは Linux と macOS の両方に対応しています。ただし、Windows ユーザーは、`subprocess` の呼び出しに `shell=True` を追加したり、`rsync` を置き換えたりするなど、小さな調整が必要です。
 
-Alternatively, an easier way to run this code on Windows is by using the "Windows Subsystem for Linux" (WSL) feature, which allows users to run a Linux environment using Ubuntu in Windows. For more information, please read [Microsoft's official installation instruction](https://learn.microsoft.com/en-us/windows/wsl/install) and [tutorial](https://learn.microsoft.com/en-us/training/modules/wsl-introduction/).
+あるいは、Windows でこのコードをより簡単に実行する方法として、「Windows Subsystem for Linux」（WSL）機能を使う方法があります。これにより、Windows 上で Ubuntu を使った Linux 環境を実行できます。詳細については、[Microsoft の公式インストール手順](https://learn.microsoft.com/en-us/windows/wsl/install) と [チュートリアル](https://learn.microsoft.com/en-us/training/modules/wsl-introduction/) をお読みください。
 
-When using WSL, please make sure you have Python 3 installed (check via `python3 --version`, or install it for instance with `sudo apt-get install -y python3.10` for Python 3.10) and install following packages there:
+WSL を使う場合は、Python 3 がインストールされていることを確認し（`python3 --version` で確認するか、Python 3.10 の場合は `sudo apt-get install -y python3.10` などでインストールします）、以下のパッケージを WSL 環境にインストールしてください:
 
 ```bash
 sudo apt-get update && \
@@ -70,15 +70,15 @@ sudo apt-get install -y python-is-python3 && \
 sudo apt-get install -y rsync
 ```
 
-> **Note:**
-> Instructions about how to set up Python and installing packages can be found in [Optional Python Setup Preferences](../../setup/01_optional-python-setup-preferences/README.md) and [Installing Python Libraries](../../setup/02_installing-python-libraries/README.md).
+> **注:**
+> Python のセットアップとパッケージのインストール方法については、[Python のセットアップのヒント](../../setup/01_optional-python-setup-preferences/README.md) と [本書で使う Python パッケージとライブラリのインストール](../../setup/02_installing-python-libraries/README.md) を参照してください。
 >
-> Optionally, a Docker image running Ubuntu is provided with this repository. Instructions about how to run a container with the provided Docker image can be found in [Optional Docker Environment](../../setup/03_optional-docker-environment/README.md).
+> オプションとして、このリポジトリには Ubuntu を実行する Docker イメージも用意されています。提供されている Docker イメージでコンテナを実行する方法については、[Docker 環境のセットアップガイド](../../setup/03_optional-docker-environment/README.md) を参照してください。
 
 &nbsp;
-### 2) Prepare the dataset
+### 2) データセットを準備する
 
-Next, run the `prepare_dataset.py` script, which concatenates the (as of this writing, 60,173) text files into fewer larger files so that they can be more efficiently transferred and accessed:
+次に、`prepare_dataset.py` スクリプトを実行します。このスクリプトは、（執筆時点で 60,173 個ある）テキストファイルをより少ない大きなファイルに結合し、転送とアクセスをより効率的に行えるようにします:
 
 ```bash
 python prepare_dataset.py \
@@ -94,17 +94,17 @@ Skipping gutenberg/data/raw/PG29836_raw.txt as it does not contain primarily Eng
 ```
 
 
-> **Tip:**
-> Note that the produced files are stored in plaintext format and are not pre-tokenized for simplicity. However, you may want to update the codes to store the dataset in a pre-tokenized form to save computation time if you are planning to use the dataset more often or train for multiple epochs. See the *Design Decisions and Improvements* at the bottom of this page for more information.
+> **ヒント:**
+> 生成されるファイルは、簡潔さを優先してプレーンテキスト形式で保存されており、事前にトークン化（tokenize）はされていません。ただし、データセットをより頻繁に使う場合や複数のエポックにわたって学習する場合は、計算時間を節約するために、データセットを事前にトークン化した形式で保存するようコードを更新するとよいでしょう。詳細は、このページ末尾の *設計上の判断と改善点* を参照してください。
 
-> **Tip:**
-> You can choose smaller file sizes, for example, 50 MB. This will result in more files but might be useful for quicker pretraining runs on a small number of files for testing purposes.
+> **ヒント:**
+> ファイルサイズをより小さくすることもできます（例: 50 MB）。その場合はファイル数が増えますが、少数のファイルでテスト目的の短い事前学習をすばやく実行したい場合に便利です。
 
 
 &nbsp;
-### 3) Run the pretraining script
+### 3) 事前学習スクリプトを実行する
 
-You can run the pretraining script as follows. Note that the additional command line arguments are shown with the default values for illustration purposes:
+次のようにして事前学習スクリプトを実行できます。なお、追加のコマンドライン引数は、説明のために既定値を示しています:
 
 ```bash
 python pretraining_simple.py \
@@ -114,7 +114,7 @@ python pretraining_simple.py \
   --output_dir model_checkpoints
 ```
 
-The output will be formatted in the following way:
+出力は次のように表示されます:
 
 > Total files: 3
 > Tokenizing file 1 of 3: data_small/combined_1.txt
@@ -144,30 +144,30 @@ The output will be formatted in the following way:
 
 
 &nbsp;
-> **Tip:**
-> In practice, if you are using macOS or Linux, I recommend using the `tee` command to save the log outputs to a `log.txt` file in addition to printing them on the terminal:
+> **ヒント:**
+> 実際には、macOS または Linux を使っている場合は、`tee` コマンドを使って、端末への表示に加えてログ出力を `log.txt` ファイルに保存することをおすすめします:
 
 ```bash
 python -u pretraining_simple.py | tee log.txt
 ```
 
 &nbsp;
-> **Warning:**
-> Note that training on 1 of the ~500 Mb text files in the `gutenberg_preprocessed` folder will take approximately 4 hours on a V100 GPU.
-> The folder contains 47 files and will take approximately 200 hours (more than 1 week) to complete. You may want to run it on a smaller number of files.
+> **警告:**
+> `gutenberg_preprocessed` フォルダー内の約 500 MB のテキストファイル 1 つに対する学習には、V100 GPU で約 4 時間かかります。
+> このフォルダーには 47 個のファイルがあり、すべてを完了するには約 200 時間（1 週間以上）かかります。より少数のファイルで実行することをおすすめします。
 
 
 &nbsp;
-## Design Decisions and Improvements
+## 設計上の判断と改善点
 
-Note that this code focuses on keeping things simple and minimal for educational purposes. The code could be improved in the following ways to improve modeling performance and training efficiency:
+このコードは、教育目的で物事をシンプルかつ最小限に保つことに重点を置いています。モデリング性能と学習効率を向上させるために、次のようにコードを改善できます:
 
-1. Modify the `prepare_dataset.py` script to strip the Gutenberg boilerplate text from each book file.
-2. Update the data preparation and loading utilities to pre-tokenize the dataset and save it in a tokenized form so that it doesn't have to be re-tokenized each time when calling the pretraining script.
-3. Update the `train_model_simple` script by adding the features introduced in [Appendix D: Adding Bells and Whistles to the Training Loop](../../appendix-D/01_main-chapter-code/appendix-D.ipynb), namely, cosine decay, linear warmup, and gradient clipping.
-4. Update the pretraining script to save the optimizer state (see section *5.4 Loading and saving weights in PyTorch* in chapter 5; [ch05.ipynb](../../ch05/01_main-chapter-code/ch05.ipynb)) and add the option to load an existing model and optimizer checkpoint and continue training if the training run was interrupted.
-5. Add a more advanced logger (for example, Weights and Biases) to view the loss and validation curves live
-6. Add distributed data parallelism (DDP) and train the model on multiple GPUs (see section *A.9.3 Training with multiple GPUs* in appendix A; [DDP-script.py](../../appendix-A/01_main-chapter-code/DDP-script.py)).
-7. Swap the from scratch `MultiheadAttention` class in the `previous_chapter.py` script with the efficient `MHAPyTorchScaledDotProduct` class implemented in the [Efficient Multi-Head Attention Implementations](../../ch03/02_bonus_efficient-multihead-attention/mha-implementations.ipynb) bonus section, which uses Flash Attention via PyTorch's `nn.functional.scaled_dot_product_attention` function.
-8. Speeding up the training by optimizing the model via [torch.compile](https://pytorch.org/tutorials/intermediate/torch_compile_tutorial.html) (`model = torch.compile`) or [thunder](https://github.com/Lightning-AI/lightning-thunder) (`model = thunder.jit(model)`).
-9. Implement Gradient Low-Rank Projection (GaLore) to further speed up the pretraining process. This can be achieved by just replacing the `AdamW` optimizer with the provided `GaLoreAdamW` provided in the [GaLore Python library](https://github.com/jiaweizzhao/GaLore).
+1. `prepare_dataset.py` スクリプトを変更し、各書籍ファイルから Gutenberg の定型文（boilerplate text）を取り除く。
+2. データ準備と読み込みのユーティリティを更新し、データセットを事前にトークン化してトークン化済みの形式で保存する。こうすれば、事前学習スクリプトを呼び出すたびに再トークン化する必要がなくなります。
+3. `train_model_simple` スクリプトを更新し、[付録 D: 学習ループに役立つ機能を追加する](../../appendix-D/01_main-chapter-code/appendix-D.ipynb) で紹介されている機能、すなわちコサイン減衰（cosine decay）、線形ウォームアップ（linear warmup）、勾配クリッピング（gradient clipping）を追加する。
+4. 事前学習スクリプトを更新してオプティマイザーの状態を保存し（第5章の *5.4 PyTorch での重みの読み込みと保存*、[ch05.ipynb](../../ch05/01_main-chapter-code/ch05.ipynb) を参照）、学習が中断された場合に既存のモデルとオプティマイザーのチェックポイントを読み込んで学習を再開できるオプションを追加する。
+5. より高度なロガー（例: Weights and Biases）を追加し、損失と検証の曲線をリアルタイムで確認できるようにする
+6. 分散データ並列（Distributed Data Parallel、DDP）を追加し、複数の GPU でモデルを学習する（付録 A の *A.9.3 複数の GPU を使った学習*、[DDP-script.py](../../appendix-A/01_main-chapter-code/DDP-script.py) を参照）。
+7. `previous_chapter.py` スクリプトのゼロから実装した `MultiheadAttention` クラスを、[効率的なマルチヘッドアテンションの実装](../../ch03/02_bonus_efficient-multihead-attention/mha-implementations.ipynb) の追加教材で実装されている効率的な `MHAPyTorchScaledDotProduct` クラスに置き換える。このクラスは PyTorch の `nn.functional.scaled_dot_product_attention` 関数を通じて Flash Attention を使用しています。
+8. モデルを [torch.compile](https://pytorch.org/tutorials/intermediate/torch_compile_tutorial.html)（`model = torch.compile`）または [thunder](https://github.com/Lightning-AI/lightning-thunder)（`model = thunder.jit(model)`）で最適化して学習を高速化する。
+9. 勾配低ランク射影（Gradient Low-Rank Projection、GaLore）を実装して、事前学習プロセスをさらに高速化する。これは、`AdamW` オプティマイザーを [GaLore Python ライブラリ](https://github.com/jiaweizzhao/GaLore) で提供されている `GaLoreAdamW` に置き換えるだけで実現できます。

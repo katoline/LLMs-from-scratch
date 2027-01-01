@@ -22,7 +22,7 @@ class IMDbDataset(Dataset):
         self.pad_token_id = pad_token_id
         self.use_attention_mask = use_attention_mask
 
-        # Pre-tokenize texts and create attention masks if required
+        # テキストを事前にトークン化し、必要に応じてアテンションマスクを作成する
         self.encoded_texts = [
             tokenizer.encode(text, truncation=True, max_length=self.max_length)
             for text in self.data["text"]
@@ -73,20 +73,20 @@ class IMDbDataset(Dataset):
 def calc_loss_batch(input_batch, attention_mask_batch, target_batch, model, device):
     attention_mask_batch = attention_mask_batch.to(device)
     input_batch, target_batch = input_batch.to(device), target_batch.to(device)
-    # logits = model(input_batch)[:, -1, :]  # Logits of last output token
+    # logits = model(input_batch)[:, -1, :]  # 最後の出力トークンのロジット
     logits = model(input_batch, attention_mask=attention_mask_batch).logits
     loss = torch.nn.functional.cross_entropy(logits, target_batch)
     return loss
 
 
-# Same as in chapter 5
+# 第 5 章と同じ
 def calc_loss_loader(data_loader, model, device, num_batches=None):
     total_loss = 0.
     if num_batches is None:
         num_batches = len(data_loader)
     else:
-        # Reduce the number of batches to match the total number of batches in the data loader
-        # if num_batches exceeds the number of batches in the data loader
+        # num_batches がデータローダーの総バッチ数を超える場合は、
+        # データローダーの総バッチ数に合わせてバッチ数を減らす
         num_batches = min(num_batches, len(data_loader))
     for i, (input_batch, attention_mask_batch, target_batch) in enumerate(data_loader):
         if i < num_batches:
@@ -97,7 +97,7 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
     return total_loss / num_batches
 
 
-@torch.no_grad()  # Disable gradient tracking for efficiency
+@torch.no_grad()  # 効率化のため勾配追跡を無効化する
 def calc_accuracy_loader(data_loader, model, device, num_batches=None):
     model.eval()
     correct_predictions, num_examples = 0, 0
@@ -110,7 +110,7 @@ def calc_accuracy_loader(data_loader, model, device, num_batches=None):
         if i < num_batches:
             attention_mask_batch = attention_mask_batch.to(device)
             input_batch, target_batch = input_batch.to(device), target_batch.to(device)
-            # logits = model(input_batch)[:, -1, :]  # Logits of last output token
+            # logits = model(input_batch)[:, -1, :]  # 最後の出力トークンのロジット
             logits = model(input_batch, attention_mask=attention_mask_batch).logits
             predicted_labels = torch.argmax(logits, dim=1)
             num_examples += predicted_labels.shape[0]
@@ -131,23 +131,23 @@ def evaluate_model(model, train_loader, val_loader, device, eval_iter):
 
 def train_classifier_simple(model, train_loader, val_loader, optimizer, device, num_epochs,
                             eval_freq, eval_iter, max_steps=None):
-    # Initialize lists to track losses and tokens seen
+    # 損失と処理済みトークン数を記録するリストを初期化する
     train_losses, val_losses, train_accs, val_accs = [], [], [], []
     examples_seen, global_step = 0, -1
 
-    # Main training loop
+    # メインの学習ループ
     for epoch in range(num_epochs):
-        model.train()  # Set model to training mode
+        model.train()  # モデルを学習モードに設定する
 
         for input_batch, attention_mask_batch, target_batch in train_loader:
-            optimizer.zero_grad()  # Reset loss gradients from previous batch iteration
+            optimizer.zero_grad()  # 前のバッチの反復で計算した損失の勾配をリセットする
             loss = calc_loss_batch(input_batch, attention_mask_batch, target_batch, model, device)
-            loss.backward()  # Calculate loss gradients
-            optimizer.step()  # Update model weights using loss gradients
-            examples_seen += input_batch.shape[0]  # New: track examples instead of tokens
+            loss.backward()  # 損失の勾配を計算する
+            optimizer.step()  # 損失の勾配を使ってモデルの重みを更新する
+            examples_seen += input_batch.shape[0]  # 新規: トークン数ではなくサンプル数を記録する
             global_step += 1
 
-            # Optional evaluation step
+            # 任意の評価ステップ
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader, device, eval_iter)
@@ -159,7 +159,7 @@ def train_classifier_simple(model, train_loader, val_loader, optimizer, device, 
             if max_steps is not None and global_step > max_steps:
                 break
 
-        # New: Calculate accuracy after each epoch
+        # 新規: 各エポックの後に精度を計算する
         train_accuracy = calc_accuracy_loader(train_loader, model, device, num_batches=eval_iter)
         val_accuracy = calc_accuracy_loader(val_loader, model, device, num_batches=eval_iter)
         print(f"Training accuracy: {train_accuracy*100:.2f}% | ", end="")
@@ -219,7 +219,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     ###############################
-    # Load model
+    # モデルを読み込む
     ###############################
 
     torch.manual_seed(123)
@@ -365,7 +365,7 @@ if __name__ == "__main__":
     model.eval()
 
     ###############################
-    # Instantiate dataloaders
+    # データローダーをインスタンス化する
     ###############################
 
     base_path = Path(".")
@@ -425,7 +425,7 @@ if __name__ == "__main__":
     )
 
     ###############################
-    # Train model
+    # モデルを学習する
     ###############################
 
     start_time = time.time()
@@ -443,7 +443,7 @@ if __name__ == "__main__":
     print(f"Training completed in {execution_time_minutes:.2f} minutes.")
 
     ###############################
-    # Evaluate model
+    # モデルを評価する
     ###############################
 
     print("\nEvaluating on the full datasets ...\n")

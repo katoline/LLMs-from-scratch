@@ -1,28 +1,28 @@
-# Gemma 3 270M From Scratch
+# Gemma 3 270M をゼロから実装
 
-This [standalone-gemma3.ipynb](standalone-gemma3.ipynb) Jupyter notebook in this folder contains a from-scratch implementation of Gemma 3 270M. It requires about 2 GB of RAM to run. 
+このフォルダーの [standalone-gemma3.ipynb](standalone-gemma3.ipynb) Jupyter ノートブックには、Gemma 3 270M をゼロから実装したコードが含まれています。実行には約 2 GB の RAM が必要です。 
 
-The alternative [standalone-gemma3-plus-kvcache.ipynb](standalone-gemma3-plus-kvcache.ipynb) notebook adds a KV cache for better runtime performance (but adds more code complexity). To learn more about KV caching, see my [Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) article.
+代替の [standalone-gemma3-plus-kvcache.ipynb](standalone-gemma3-plus-kvcache.ipynb) ノートブックは、実行性能を高めるために KV キャッシュ（KV cache）を追加しています（ただし、コードの複雑さは増します）。KV キャッシュについて詳しくは、[Understanding and Coding the KV Cache in LLMs from Scratch](https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms) の記事を参照してください。
 
-| Model             | Mode              | Hardware        | Tokens/sec | GPU Memory (VRAM) |
+| モデル             | モード              | ハードウェア        | トークン/秒 | GPU メモリ（VRAM） |
 | ----------------- | ----------------- | --------------- | ---------- | ----------------- |
-| Gemma3Model 270M  | Regular           | Mac Mini M4 CPU | 8          | -                 |
-| Gemma3Model 270M  | Regular compiled  | Mac Mini M4 CPU | 9          | -                 |
-| Gemma3Model 270M  | KV cache          | Mac Mini M4 CPU | 130        | -                 |
-| Gemma3Model 270M  | KV cache compiled | Mac Mini M4 CPU | 224        | -                 |
+| Gemma3Model 270M  | 通常           | Mac Mini M4 CPU | 8          | -                 |
+| Gemma3Model 270M  | 通常（コンパイル済み）  | Mac Mini M4 CPU | 9          | -                 |
+| Gemma3Model 270M  | KV キャッシュ          | Mac Mini M4 CPU | 130        | -                 |
+| Gemma3Model 270M  | KV キャッシュ（コンパイル済み） | Mac Mini M4 CPU | 224        | -                 |
 |                   |                   |                 |            |                   |
-| Gemma3Model 270M  | Regular           | Mac Mini M4 GPU | 16         | -                 |
-| Gemma3Model 270M  | Regular compiled  | Mac Mini M4 GPU | Error      | -                 |
-| Gemma3Model 270M  | KV cache          | Mac Mini M4 GPU | 23         | -                 |
-| Gemma3Model 270M  | KV cache compiled | Mac Mini M4 GPU | Error      | -                 |
+| Gemma3Model 270M  | 通常           | Mac Mini M4 GPU | 16         | -                 |
+| Gemma3Model 270M  | 通常（コンパイル済み）  | Mac Mini M4 GPU | エラー      | -                 |
+| Gemma3Model 270M  | KV キャッシュ          | Mac Mini M4 GPU | 23         | -                 |
+| Gemma3Model 270M  | KV キャッシュ（コンパイル済み） | Mac Mini M4 GPU | エラー      | -                 |
 |                   |                   |                 |            |                   |
-| Gemma3Model 270M  | Regular           | Nvidia A100 GPU | 28         | 1.84 GB           |
-| Gemma3Model 270M  | Regular compiled  | Nvidia A100 GPU | 128        | 2.12 GB           |
-| Gemma3Model 270M  | KV cache          | Nvidia A100 GPU | 26         | 1.77 GB           |
-| Gemma3Model 270M  | KV cache compiled | Nvidia A100 GPU | 99         | 2.12 GB           |
+| Gemma3Model 270M  | 通常           | Nvidia A100 GPU | 28         | 1.84 GB           |
+| Gemma3Model 270M  | 通常（コンパイル済み）  | Nvidia A100 GPU | 128        | 2.12 GB           |
+| Gemma3Model 270M  | KV キャッシュ          | Nvidia A100 GPU | 26         | 1.77 GB           |
+| Gemma3Model 270M  | KV キャッシュ（コンパイル済み） | Nvidia A100 GPU | 99         | 2.12 GB           |
 
 
-Below is a side-by-side comparison with Qwen3 0.6B as a reference model; if you are interested in the Qwen3 0.6B standalone notebook, you can find it [here](../11_qwen3).
+以下は、参照モデルとして Qwen3 0.6B と並べて比較したものです。Qwen3 0.6B のスタンドアロン ノートブックに興味がある場合は、[こちら](../11_qwen3) にあります。
 
 <br>
 
@@ -30,7 +30,7 @@ Below is a side-by-side comparison with Qwen3 0.6B as a reference model; if you 
 
 <br>
 
-To learn more about the architecture differences and read about comparisons with other architectures, see my [The Big LLM Architecture Comparison: From DeepSeek-V3 to Kimi K2: A Look At Modern LLM Architecture Design](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison) article.
+アーキテクチャー（architecture）の違いや他のアーキテクチャーとの比較について詳しくは、[The Big LLM Architecture Comparison: From DeepSeek-V3 to Kimi K2: A Look At Modern LLM Architecture Design](https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison) の記事を参照してください。
 
 
 

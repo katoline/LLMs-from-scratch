@@ -9,7 +9,7 @@ import tiktoken
 
 
 def import_definitions_from_notebook(fullname, names):
-    """Loads function definitions from a Jupyter notebook file into a module."""
+    """Jupyter ノートブックファイルから関数定義を読み込み、モジュールに展開します。"""
     path = os.path.join(os.path.dirname(__file__), fullname + ".ipynb")
     path = os.path.normpath(path)
 
@@ -22,12 +22,12 @@ def import_definitions_from_notebook(fullname, names):
     mod = types.ModuleType(fullname)
     sys.modules[fullname] = mod
 
-    # Execute all code cells to capture dependencies
+    # 依存関係を取り込むため、すべてのコードセルを実行する
     for cell in nb.cells:
         if cell.cell_type == "code":
             exec(cell.source, mod.__dict__)
 
-    # Ensure required names are in module
+    # 必要な名前がモジュールに存在することを確認する
     missing_names = [name for name in names if name not in mod.__dict__]
     if missing_names:
         raise ImportError(f"Missing definitions in notebook: {missing_names}")
@@ -44,7 +44,7 @@ def imported_module():
 
 @pytest.fixture(scope="module")
 def verdict_file(imported_module):
-    """Fixture to handle downloading The Verdict file."""
+    """The Verdict ファイルのダウンロードを処理するフィクスチャー。"""
     download_file_if_absent = getattr(imported_module, "download_file_if_absent", None)
 
     verdict_path = download_file_if_absent(
@@ -62,7 +62,7 @@ def verdict_file(imported_module):
 
 @pytest.fixture(scope="module")
 def gpt2_files(imported_module):
-    """Fixture to handle downloading GPT-2 files."""
+    """GPT-2 ファイルのダウンロードを処理するフィクスチャー。"""
     download_file_if_absent = getattr(imported_module, "download_file_if_absent", None)
 
     search_directories = ["ch02/02_bonus_bytepair-encoder/gpt2_model/", "../02_bonus_bytepair-encoder/gpt2_model/", "."]
@@ -80,7 +80,7 @@ def test_tokenizer_training(imported_module, verdict_file):
     BPETokenizerSimple = getattr(imported_module, "BPETokenizerSimple", None)
     tokenizer = BPETokenizerSimple()
 
-    with open(verdict_file, "r", encoding="utf-8") as f:  # added ../01_main-chapter-code/
+    with open(verdict_file, "r", encoding="utf-8") as f:  # ../01_main-chapter-code/ を追加
         text = f.read()
 
     tokenizer.train(text, vocab_size=1000, allowed_special={"<|endoftext|>"})
@@ -191,11 +191,11 @@ def test_no_eot_aliasing_and_disallowed_logic(imported_module, gpt2_files):
     tik = tiktoken.get_encoding("gpt2")
 
     text = "Hello<|endoftext|>\nworld"
-    # When not allowed, our encode should raise ValueError like tiktoken
+    # 許可されていない場合、この encode は tiktoken と同様に ValueError を送出するべき
     with pytest.raises(ValueError):
         tok.encode(text)
 
-    # When allowed, both tokenizers should match
+    # 許可されている場合、2 つのトークナイザーの結果は一致するべき
     ids_ours = tok.encode(text, allowed_special={"<|endoftext|>"})
     ids_tik = tik.encode(text, allowed_special={"<|endoftext|>"})
     assert ids_ours == ids_tik, "Mismatch vs tiktoken with EOT allowed"
@@ -223,7 +223,7 @@ def test_newline_roundtrip_and_equivalence(imported_module, gpt2_files, text):
     ids_tik = tik.encode(text)
 
     assert ids_ours == ids_tik, f"Mismatch vs tiktoken for: {repr(text)}"
-    # Each "\n" should correspond to id 198
+    # 各 "\n" は id 198 に対応するべき
     expected_lf_count = text.count("\n")
     assert ids_ours.count(198) == expected_lf_count
 
@@ -280,7 +280,7 @@ def test_tab_roundtrip_and_equivalence(imported_module, gpt2_files, text):
 
     ids_ours = tok.encode(text)
     assert ids_ours == tik.encode(text), f"Mismatch vs tiktoken for: {repr(text)}"
-    # Each "\t" should correspond to id 197
+    # 各 "\t" は id 197 に対応するべき
     assert ids_ours.count(197) == text.count("\t")
     assert tok.decode(ids_ours) == text
 
@@ -301,7 +301,7 @@ def test_gpt2_save_load_preserves_byte_tokens(imported_module, gpt2_files, tmp_p
     assert reloaded.decode(ids) == text
     assert reloaded.encode(text) == ids
 
-    # Older saves contain the GPT-2 vocabulary and an empty list of merges.
+    # 旧形式の保存ファイルには GPT-2 の語彙（vocab）と空のマージリストが含まれる。
     merges_path.write_text("[]", encoding="utf-8")
     legacy = imported_module.BPETokenizerSimple()
     legacy.load_vocab_and_merges(vocab_path, merges_path)
@@ -316,7 +316,7 @@ def test_trained_tokenizer_whitespace_and_latin1_roundtrip(imported_module, verd
         text = f.read()
     tokenizer.train(text, vocab_size=1000, allowed_special={"<|endoftext|>"})
 
-    # In a trained vocab, ids 197, 198 and 201 are ordinary characters (and not tab,
-    # newline and carriage return as in the OpenAI GPT-2 vocab)
+    # 学習済みの語彙では、id 197、198、201 は通常の文字であり、
+    # OpenAI の GPT-2 語彙のようにタブ、改行、キャリッジリターンにはならない
     for sample in ["Å Æ É", "col1\tcol2\r\nnext line", "cafÉ\tÆsir"]:
         assert tokenizer.decode(tokenizer.encode(sample)) == sample, repr(sample)

@@ -1,41 +1,40 @@
-# Sliding Window Attention (SWA)
+# スライディングウィンドウアテンション（Sliding Window Attention、SWA）
 
-This bonus material illustrates the memory savings when using Sliding Window Attention (SWA) over regular Multi-Head Attention (MHA).
+この追加教材では、通常のマルチヘッドアテンション（Multi-Head Attention、MHA）の代わりにスライディングウィンドウアテンション（Sliding Window Attention、SWA）を使ったときのメモリ節約効果を解説します。
 
 
 
 &nbsp;
-## Introduction
+## はじめに
 
-What is sliding window attention (SWA)? If we think of regular self-attention as a *global* attention mechanism, since each sequence element can access every other sequence element, then we can think of SWA as *local* attention, because here we restrict the context size around the current query position. This is illustrated in the figure below.
+スライディングウィンドウアテンション（SWA）とは何でしょうか。通常の自己アテンション（self-attention）は、各系列要素がほかのすべての系列要素にアクセスできるため、*グローバル（global）*なアテンション機構と考えることができます。それに対して SWA は、現在のクエリ位置の周囲にコンテキストサイズを制限するため、*ローカル（local）*なアテンションと考えることができます。これを示したのが下の図です。
 
 <img src="https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/swa-memory/1.webp?2" alt="Sliding Window Attention" width="500px" />
 
-As shown in the figure above, instead of attending to all previous tokens, each token only attends to a fixed-size local window around its position. This localized attention lowers the size of the KV cache substantially.
+上の図に示すように、SWA ではすべての過去トークンにアテンションするのではなく、各トークンは自身の位置の周囲にある固定サイズのローカルウィンドウだけにアテンションします。この局所的なアテンションにより、KV キャッシュ（KV cache）のサイズを大幅に削減できます。
 
-In the remainder of this introduction, we will discuss SWA in the context of [Gemma 3](https://arxiv.org/abs/2503.19786), which is implemented from scratch in [../../ch05/12_gemma3](../../ch05/12_gemma3).
+このはじめにの残りの部分では、[Gemma 3](https://arxiv.org/abs/2503.19786) を題材に SWA を解説します。Gemma 3 は [../../ch05/12_gemma3](../../ch05/12_gemma3) でゼロから実装しています。
 
-Sliding window attention was originally introduced in the [LongFormer paper in 2020](https://arxiv.org/abs/2004.05150), but the reason we focus on Google's Gemma models is that they are very good open-weight models showing that sliding window attention is indeed a feasible approach in recent, capable models.
+スライディングウィンドウアテンションは、もともと [2020 年の LongFormer の論文](https://arxiv.org/abs/2004.05150)で導入されました。ここで Google の Gemma モデルに注目しているのは、Gemma がオープンウェイトの優れたモデルであり、最近の高性能なモデルでもスライディングウィンドウアテンションが実用的な手法であることを示しているからです。
 
-[Gemma 2](https://arxiv.org/abs/2408.00118) used a hybrid approach that combined local (sliding window) and global attention layers in a 1:1 ratio. Each token could attend to a context window of 4 k tokens. The reason for this 1:1 hybrid is that it strikes a balance between efficiency and global context modeling, since an LLM using only local attention can be too restrictive.
+[Gemma 2](https://arxiv.org/abs/2408.00118) は、ローカル（スライディングウィンドウ）アテンション層とグローバルアテンション層を 1:1 の比率で組み合わせたハイブリッド方式を採用していました。各トークンは 4 k トークンのコンテキストウィンドウにアテンションできました。この 1:1 のハイブリッド構成は、効率とグローバルなコンテキストモデリングのバランスを取るためです。というのも、ローカルアテンションだけを使う LLM では、制約が強すぎる可能性があるからです。
 
-[Gemma 3](https://arxiv.org/abs/2503.19786) then took the design further toward efficiency. It used a 5:1 ratio between sliding window and full attention layers, which means that for every five local attention layers, there is one global layer. In addition, the sliding window size was reduced from 4096 tokens in Gemma 2 to 1024 tokens in Gemma 3. 
+その後、[Gemma 3](https://arxiv.org/abs/2503.19786) は効率化をさらに推し進めました。スライディングウィンドウ層とフルアテンション層の比率を 5:1 とし、ローカルアテンション層 5 層ごとにグローバル層を 1 層配置しています。加えて、スライディングウィンドウのサイズを Gemma 2 の 4096 トークンから Gemma 3 では 1024 トークンに縮小しました。
 
-Interestingly, the ablation studies in the Gemma 3 technical report indicate that these changes have only a minor effect on overall model quality. In other words, the substantial memory and compute savings achieved through sliding window attention come with minimal loss in modeling performance.
+興味深いことに、Gemma 3 の技術レポートに含まれるアブレーション（ablation）研究によると、これらの変更はモデル全体の品質にほとんど影響を与えていません。つまり、スライディングウィンドウアテンションによって得られるメモリと計算量の大幅な節約は、モデリング性能の低下をほとんど伴いません。
 
 
 
 &nbsp;
-## Sliding Window Attention (SWA) Memory Savings
+## スライディングウィンドウアテンション（SWA）によるメモリ節約
 
-The memory savings are mostly reflected in the KV storage. We can compute the KV storage size with the following formula:
+メモリの節約は主に KV の保存領域に現れます。KV の保存サイズは次の式で計算できます:
 
 bytes ≈ batch_size × seqlen × (embed_dim / n_heads) × n_layers × 2 (K,V) × bytes_per_elem × n_kv_heads
 
-When using SWA, we replace the sequence length (seqlen) above by `min(seqlen, W)`, where W is the window size. For sequences longer than W, the KV cache uses a fraction `W / seqlen` of the full-attention cache. (Note that for simplicity, this assumes that sliding window attention is used in every layer.)
+SWA を使う場合、上の系列長（seqlen）を `min(seqlen, W)` に置き換えます。ここで W はウィンドウサイズです。W より長い系列では、KV キャッシュはフルアテンションのキャッシュの `W / seqlen` の割合になります。（簡単のため、ここではすべての層でスライディングウィンドウアテンションが使われると仮定しています。）
 
-
-You can use the [memory_estimator_swa.py](memory_estimator_swa.py) script in this folder to apply this for different model configs to see how much memory you can save by using SWA over MHA:
+このフォルダーの [memory_estimator_swa.py](memory_estimator_swa.py) スクリプトを使えば、さまざまなモデル構成に当てはめて、SWA を MHA の代わりに使うことでどの程度メモリを節約できるか確認できます:
 
 ```bash
 ➜ uv run memory_estimator_swa.py \
@@ -64,9 +63,9 @@ MHA + SWA (ratio 5:1)  : 3.14 GB
 GQA + SWA (ratio 5:1)  : 0.39 GB
 ```
 
-Note that Gemma 3 uses SWA in combination with GQA.
+Gemma 3 では、SWA を GQA と組み合わせて使っていることに注意してください。
 
-The savings when using SWA over MHA are further shown in the plot below for different context lengths:
+MHA の代わりに SWA を使ったときの節約効果は、さまざまなコンテキスト長について下のプロットでも示されています:
 
 &nbsp;
 
@@ -74,7 +73,7 @@ The savings when using SWA over MHA are further shown in the plot below for diff
 
 &nbsp;
 
-You can reproduce this plot via:
+このプロットは次のコマンドで再現できます:
 
 ```bash
 uv run plot_memory_estimates_swa.py \
@@ -84,16 +83,17 @@ uv run plot_memory_estimates_swa.py \
 ```
 
 
+
 &nbsp;
-## SWA Code Examples
+## SWA のコード例
 
-The [gpt_with_kv_mha.py](gpt_with_kv_mha.py) and [gpt_with_kv_swa.py](gpt_with_kv_swa.py) scripts in this folder provide hands-on examples for comparing the MHA and SWA memory usage in the context of a GPT model implementation.
+このフォルダーの [gpt_with_kv_mha.py](gpt_with_kv_mha.py) と [gpt_with_kv_swa.py](gpt_with_kv_swa.py) スクリプトには、GPT モデルの実装を題材に、MHA と SWA のメモリ使用量を比較するための実践的な例が含まれています。
 
-Note that SWA can also be used in combination with MLA and GQA (as mentioned earlier), but for simplicity, this is not done here.
+前述したように、SWA は MLA や GQA と組み合わせることもできますが、簡単のためここでは行っていません。
 
-Note that the model is not trained and thus generates nonsensical text. However, you can use it as a drop-in replacement for the standard GPT model in chapters 5-7 and train it.
+このモデルは学習されていないため、意味のないテキストを生成することに注意してください。ただし、第5章から第7章の標準的な GPT モデルの代わりにそのまま差し替えて学習させることもできます。
 
-Also, this implementation uses the KV cache explained in [another bonus section](../03_kv-cache), so the memory savings are more pronounced.
+また、この実装では[別の追加教材](../03_kv-cache)で解説した KV キャッシュを使っているため、メモリ節約の効果がより顕著になります。
 
 ```bash
 uv run gpt_with_kv_mha.py \
@@ -116,7 +116,7 @@ uv run gpt_with_kv_swa.py \
 --n_layers 12 \
 --emb_dim 768 \
 --sliding_window_size 1024 \
---sliding_window_stride 5   # like Gemma 3
+--sliding_window_stride 5   # Gemma 3 と同様
 
 ...
 
@@ -125,7 +125,7 @@ Time: 514.38 sec
 Max memory allocated: 0.63 GB
 ```
 
-The reason why we are not seeing such a big saving as in the plots above is 2-fold:
+上のプロットほどの大きな節約効果が見られない理由は 2 つあります:
 
-1. I use a smaller configuration to have the model finish the generation in a reasonable time.
-2. More importantly, we are looking at the whole model here, not just the attention mechanism; the fully-connected layers in the model take up most of the memory (but this is a topic for a separate analysis).
+1. モデルが妥当な時間内に生成を終えられるよう、より小さい構成を使っているためです。
+2. さらに重要な点として、ここではアテンション機構だけでなくモデル全体を見ているためです。モデル内の全結合層がメモリの大部分を占めています（ただし、これは別の分析で扱うべき話題です）。

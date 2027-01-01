@@ -1,48 +1,48 @@
-# Building a User Interface to Interact With the Pretrained LLM
+# 事前学習済みの LLM と対話するユーザーインターフェースの構築
 
 
 
-This bonus folder contains code for running a ChatGPT-like user interface to interact with the pretrained LLMs from chapter 5, as shown below.
+この追加教材フォルダーには、下に示すように、第5章の事前学習済み LLM と対話するための ChatGPT のようなユーザーインターフェースを実行するコードが含まれています。
 
 
 
-![Chainlit UI example](https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/chainlit/chainlit-orig.webp)
+![Chainlit のユーザーインターフェースの例](https://sebastianraschka.com/images/LLMs-from-scratch-images/bonus/chainlit/chainlit-orig.webp)
 
 
 
-To implement this user interface, we use the open-source [Chainlit Python package](https://github.com/Chainlit/chainlit).
+このユーザーインターフェースを実装するために、オープンソースの [Chainlit Python パッケージ](https://github.com/Chainlit/chainlit) を使用します。
 
 &nbsp;
-## Step 1: Install dependencies
+## ステップ 1: 依存関係をインストールする
 
-First, we install the `chainlit` package via
+まず、次のコマンドで `chainlit` パッケージをインストールします:
 
 ```bash
 pip install chainlit
 ```
 
-(Alternatively, execute `pip install -r requirements-extra.txt`.)
+（代わりに `pip install -r requirements-extra.txt` を実行してもかまいません。）
 
 &nbsp;
-## Step 2: Run `app` code
+## ステップ 2: `app` コードを実行する
 
-This folder contains 2 files:
+このフォルダーには 2 つのファイルがあります:
 
-1. [`app_orig.py`](app_orig.py): This file loads and uses the original GPT-2 weights from OpenAI. 
-2. [`app_own.py`](app_own.py): This file loads and uses the GPT-2 weights we generated in chapter 5. This requires that you execute the [`../01_main-chapter-code/ch05.ipynb`](../01_main-chapter-code/ch05.ipynb) file first.
+1. [`app_orig.py`](app_orig.py): OpenAI の元の GPT-2 の重みを読み込んで使用します。
+2. [`app_own.py`](app_own.py): 第5章で生成した GPT-2 の重みを読み込んで使用します。このファイルを使うには、先に [`../01_main-chapter-code/ch05.ipynb`](../01_main-chapter-code/ch05.ipynb) を実行しておく必要があります。
 
-(Open and inspect these files to learn more.)
+（詳細を知るには、これらのファイルを開いて確認してください。）
 
-Run one of the following commands from the terminal to start the UI server:
+ターミナルから次のいずれかのコマンドを実行して、UI サーバーを起動します:
 
 ```bash
 chainlit run app_orig.py
 ```
 
-or
+または
 
 ```bash
 chainlit run app_own.py
 ```
 
-Running one of the commands above should open a new browser tab where you can interact with the model. If the browser tab does not open automatically, inspect the terminal command and copy the local address into your browser address bar (usually, the address is `http://localhost:8000`).
+上記のいずれかのコマンドを実行すると、新しいブラウザータブが開き、モデルと対話できるはずです。ブラウザータブが自動的に開かない場合は、ターミナルのコマンド出力を確認し、ローカルアドレスをブラウザーのアドレスバーにコピーしてください（通常、アドレスは `http://localhost:8000` です）。

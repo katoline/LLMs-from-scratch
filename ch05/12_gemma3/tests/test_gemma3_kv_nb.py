@@ -25,7 +25,7 @@ def import_notebook_defs():
 @pytest.fixture
 def dummy_input():
     torch.manual_seed(123)
-    return torch.randint(0, 100, (1, 8))  # batch size 1, seq length 8
+    return torch.randint(0, 100, (1, 8))  # バッチサイズ 1、系列長 8
 
 
 @pytest.fixture
@@ -38,10 +38,10 @@ def dummy_cfg_base():
         "n_heads": 4,
         "head_dim": 8,
         "n_kv_groups": 1,
-        "qk_norm": True,                # Gemma3 uses q/k RMSNorm
+        "qk_norm": True,                # Gemma3 は q/k の RMSNorm を使う
         "dtype": torch.float32,
-        "rope_base": 1_000_000.0,       # global RoPE base
-        "rope_local_base": 10_000.0,    # local RoPE base (unused in these tests)
+        "rope_base": 1_000_000.0,       # グローバルな RoPE のベース
+        "rope_local_base": 10_000.0,    # ローカルな RoPE のベース（このテストでは使用しない）
         "context_length": 64,
         "sliding_window": 16,
         "layer_types": ["full_attention", "full_attention"],
@@ -62,7 +62,7 @@ def test_dummy_gemma3_forward(dummy_cfg_base, dummy_input, import_notebook_defs)
 def test_gemma3_base_equivalence_with_transformers(import_notebook_defs):
     from transformers import Gemma3TextConfig, Gemma3ForCausalLM
 
-    # Tiny config so the test is fast
+    # テストを高速にするための小さな設定
     cfg = {
         "vocab_size": 257,
         "context_length": 8,

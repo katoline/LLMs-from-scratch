@@ -12,7 +12,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# Sample JSON dataset
+# サンプルの JSON データセット
 example_data = [
     {"instruction": "What is the capital of Italy?",
      "input": "", "output": "The capital of Italy is Rome."
@@ -31,19 +31,19 @@ example_data = [
 
 
 def preprocess_text(text):
-    # Lowercase the text
+    # テキストを小文字に変換する
     text = text.lower()
-    # Remove punctuation
+    # 句読点を取り除く
     text = re.sub(r"[^\w\s]", "", text)
     return text
 
 
 def find_near_duplicates(json_data, threshold=0.75, key="instruction"):
-    """The higher the threshold, the more similar the texts have to be to match"""
+    """しきい値が高いほど、一致とみなされるにはテキストがより類似している必要があります。"""
 
-    # Extract instructions
-    # (entries with an empty value are skipped, so we keep track of the original
-    # indices to map the rows of the similarity matrix back to json_data)
+    # 指示を抽出する
+    # （値が空のエントリはスキップするので、類似度行列の行を json_data に
+    # 対応付けるために元のインデックスを記録しておく）
     data_indices = [index for index, item in enumerate(json_data) if item[key]]
     text = [preprocess_text(json_data[index][key]) for index in data_indices]
     near_duplicates = []
@@ -52,14 +52,14 @@ def find_near_duplicates(json_data, threshold=0.75, key="instruction"):
     if not text:
         return json_data, near_duplicates
 
-    # Vectorize the text data
+    # テキストデータをベクトル化する
     vectorizer = TfidfVectorizer(stop_words=None, analyzer="char", ngram_range=(1, 3))
     tfidf_matrix = vectorizer.fit_transform(text)
 
-    # Compute cosine similarity between each pair of entries
+    # 各エントリのペア間のコサイン類似度を計算する
     cos_sim_matrix = cosine_similarity(tfidf_matrix)
 
-    # Find pairs of near-duplicate instructions based on the threshold
+    # しきい値に基づいて近似重複する指示のペアを見つける
 
     for i in range(len(cos_sim_matrix)):
         for j in range(i+1, len(cos_sim_matrix)):
@@ -68,10 +68,10 @@ def find_near_duplicates(json_data, threshold=0.75, key="instruction"):
                 if len(item_i[key]) <= 1 or len(item_j[key]) <= 1:
                     continue
                 near_duplicates.append((item_i, item_j, cos_sim_matrix[i, j]))
-                if key in ("input", "output"):  # Don't remove duplicates based on the instruction
-                    indices_to_remove.add(data_indices[j])  # Mark the second entry for removal
+                if key in ("input", "output"):  # 指示に基づく重複は削除しない
+                    indices_to_remove.add(data_indices[j])  # 2 番目のエントリを削除対象としてマークする
 
-    # Remove the near-duplicate entries
+    # 近似重複エントリを削除する
     filtered_json_data = [item for index, item in enumerate(json_data) if index not in indices_to_remove]
 
     return filtered_json_data, near_duplicates
@@ -79,8 +79,8 @@ def find_near_duplicates(json_data, threshold=0.75, key="instruction"):
 
 def find_print_and_remove_near_duplicates(json_data, remove_duplicates=False, threshold=0.75):
     """
-    Searches each key in the first JSON object for duplicates across a list of JSON objects.
-    Prints the duplicates if found.
+    最初の JSON オブジェクトの各キーについて、JSON オブジェクトのリスト全体で重複を検索します。
+    見つかった場合は重複を表示します。
     """
     for key in json_data[0].keys():
 

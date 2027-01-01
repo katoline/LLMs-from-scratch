@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 #
-# A minimal instruction finetuning file based on the code in chapter 7
+# 第 7 章のコードを基にした、最小限の指示ファインチューニング用ファイル
 
 import json
 import psutil
@@ -12,20 +12,20 @@ import requests
 
 
 def query_model(prompt, model="llama3", url="http://localhost:11434/api/chat"):
-    # Create the data payload as a dictionary
+    # 送信するデータのペイロードを辞書として作成する
     data = {
         "model": model,
         "messages": [
             {"role": "user", "content": prompt}
         ],
-        "options": {     # Settings below are required for deterministic responses
+        "options": {     # 以下の設定は決定論的な応答を得るために必要
             "seed": 123,
             "temperature": 0,
             "num_ctx": 2048
         }
     }
 
-    # Send the POST request
+    # POST リクエストを送信する
     with requests.post(url, json=data, stream=True, timeout=30) as r:
         r.raise_for_status()
         response_data = ""

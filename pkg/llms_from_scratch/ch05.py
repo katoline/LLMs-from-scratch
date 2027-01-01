@@ -19,42 +19,42 @@ from tqdm import tqdm
 
 def generate(model, idx, max_new_tokens, context_size, temperature=0.0, top_k=None, eos_id=None):
 
-    # For-loop is the same as before: Get logits, and only focus on last time step
+    # for ループは以前と同じ: ロジットを取得し、最後のタイムステップだけに着目する
     for _ in range(max_new_tokens):
         idx_cond = idx[:, -context_size:]
         with torch.no_grad():
             logits = model(idx_cond)
         logits = logits[:, -1, :]
 
-        # New: Filter logits with top_k sampling
+        # 追加: top_k サンプリングでロジットを絞り込む
         if top_k is not None:
-            # Keep only top_k values
+            # 上位 top_k 個の値だけを残す
             top_logits, _ = torch.topk(logits, top_k)
             min_val = top_logits[:, -1]
             logits = torch.where(logits < min_val, torch.tensor(float("-inf")).to(logits.device), logits)
 
-        # New: Apply temperature scaling
+        # 追加: 温度スケーリングを適用する
         if temperature > 0.0:
             logits = logits / temperature
 
-            # New (not in book): numerical stability tip to get equivalent results on mps device
-            # subtract rowwise max before softmax
+            # 追加（書籍にはない）: mps デバイスで同等の結果を得るための数値安定化のコツ
+            # softmax の前に各行の最大値を引く
             logits = logits - logits.max(dim=-1, keepdim=True).values
 
-            # Apply softmax to get probabilities
+            # softmax を適用して確率を求める
             probs = torch.softmax(logits, dim=-1)  # (batch_size, vocab_size)
 
-            # Sample from the distribution
+            # 確率分布からサンプリングする
             idx_next = torch.multinomial(probs, num_samples=1)  # (batch_size, 1)
 
-        # Otherwise same as before: get idx of the vocab entry with the highest logits value
+        # それ以外は以前と同じ: 最も高いロジット値を持つ語彙エントリーのインデックスを取得する
         else:
             idx_next = torch.argmax(logits, dim=-1, keepdim=True)  # (batch_size, 1)
 
-        if idx_next == eos_id:  # Stop generating early if end-of-sequence token is encountered and eos_id is specified
+        if idx_next == eos_id:  # 系列終了トークンに達し、eos_id が指定されている場合は生成を早めに終了する
             break
 
-        # Same as before: append sampled index to the running sequence
+        # 以前と同じ: サンプリングしたインデックスを進行中の系列に追加する
         idx = torch.cat((idx, idx_next), dim=1)  # (batch_size, num_tokens+1)
 
     return idx
@@ -62,23 +62,23 @@ def generate(model, idx, max_new_tokens, context_size, temperature=0.0, top_k=No
 
 def train_model_simple(model, train_loader, val_loader, optimizer, device, num_epochs,
                        eval_freq, eval_iter, start_context, tokenizer):
-    # Initialize lists to track losses and tokens seen
+    # 損失と処理済みトークン数を記録するリストを初期化する
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
 
-    # Main training loop
+    # メインの学習ループ
     for epoch in range(num_epochs):
-        model.train()  # Set model to training mode
+        model.train()  # モデルを学習モードに設定する
 
         for input_batch, target_batch in train_loader:
-            optimizer.zero_grad()  # Reset loss gradients from previous batch iteration
+            optimizer.zero_grad()  # 前のバッチの反復で求めた損失勾配をリセットする
             loss = calc_loss_batch(input_batch, target_batch, model, device)
-            loss.backward()  # Calculate loss gradients
-            optimizer.step()  # Update model weights using loss gradients
+            loss.backward()  # 損失の勾配を計算する
+            optimizer.step()  # 損失の勾配を使ってモデルの重みを更新する
             tokens_seen += input_batch.numel()
             global_step += 1
 
-            # Optional evaluation step
+            # 任意の評価ステップ
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader, device, eval_iter)
@@ -88,7 +88,7 @@ def train_model_simple(model, train_loader, val_loader, optimizer, device, num_e
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
 
-        # Print a sample text after each epoch
+        # 各エポックの後にサンプルテキストを表示する
         generate_and_print_sample(
             model, tokenizer, device, start_context
         )
@@ -115,7 +115,7 @@ def generate_and_print_sample(model, tokenizer, device, start_context):
             max_new_tokens=50, context_size=context_size
         )
         decoded_text = token_ids_to_text(token_ids, tokenizer)
-        print(decoded_text.replace("\n", " "))  # Compact print format
+        print(decoded_text.replace("\n", " "))  # コンパクトな表示形式
     model.train()
 
 
@@ -188,12 +188,12 @@ def load_weights_into_gpt(gpt, params):
 
 def text_to_token_ids(text, tokenizer):
     encoded = tokenizer.encode(text, allowed_special={"<|endoftext|>"})
-    encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # add batch dimension
+    encoded_tensor = torch.tensor(encoded).unsqueeze(0)  # バッチ次元を追加する
     return encoded_tensor
 
 
 def token_ids_to_text(token_ids, tokenizer):
-    flat = token_ids.squeeze(0)  # remove batch dimension
+    flat = token_ids.squeeze(0)  # バッチ次元を削除する
     return tokenizer.decode(flat.tolist())
 
 
@@ -211,8 +211,8 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
     elif num_batches is None:
         num_batches = len(data_loader)
     else:
-        # Reduce the number of batches to match the total number of batches in the data loader
-        # if num_batches exceeds the number of batches in the data loader
+        # num_batches がデータローダーのバッチ数を超える場合は、
+        # データローダーのバッチ総数に合わせてバッチ数を減らす
         num_batches = min(num_batches, len(data_loader))
     for i, (input_batch, target_batch) in enumerate(data_loader):
         if i < num_batches:
@@ -226,34 +226,34 @@ def calc_loss_loader(data_loader, model, device, num_batches=None):
 def plot_losses(epochs_seen, tokens_seen, train_losses, val_losses):
     fig, ax1 = plt.subplots(figsize=(5, 3))
 
-    # Plot training and validation loss against epochs
+    # エポックに対する学習損失と検証損失をプロットする
     ax1.plot(epochs_seen, train_losses, label="Training loss")
     ax1.plot(epochs_seen, val_losses, linestyle="-.", label="Validation loss")
     ax1.set_xlabel("Epochs")
     ax1.set_ylabel("Loss")
     ax1.legend(loc="upper right")
-    ax1.xaxis.set_major_locator(MaxNLocator(integer=True))  # only show integer labels on x-axis
+    ax1.xaxis.set_major_locator(MaxNLocator(integer=True))  # x 軸のラベルを整数のみ表示する
 
-    # Create a second x-axis for tokens seen
-    ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-    ax2.plot(tokens_seen, train_losses, alpha=0)  # Invisible plot for aligning ticks
+    # 処理済みトークン数用の第 2 の x 軸を作成する
+    ax2 = ax1.twiny()  # 同じ y 軸を共有する第 2 の x 軸を作成する
+    ax2.plot(tokens_seen, train_losses, alpha=0)  # 目盛りを揃えるための不可視のプロット
     ax2.set_xlabel("Tokens seen")
 
-    fig.tight_layout()  # Adjust layout to make room
+    fig.tight_layout()  # 余白を取るためにレイアウトを調整する
     plt.savefig("loss-plot.pdf")
     plt.show()
 
 
 def download_and_load_gpt2(model_size, models_dir, source=None):
-    """Try OpenAI, Hugging Face, then Backblaze, or pass a source to use only that host."""
+    """OpenAI、Hugging Face、Backblaze の順に試すか、source を渡してそのホストだけを使う。"""
     import tensorflow as tf
 
-    # Validate model size
+    # モデルサイズを検証する
     allowed_sizes = ("124M", "355M", "774M", "1558M")
     if model_size not in allowed_sizes:
         raise ValueError(f"Model size not in {allowed_sizes}")
 
-    # Define paths
+    # パスを定義する
     model_dir = os.path.join(models_dir, model_size)
     sources = {
         "openai": "https://openaipublic.blob.core.windows.net/gpt-2/models",
@@ -269,14 +269,14 @@ def download_and_load_gpt2(model_size, models_dir, source=None):
         "model.ckpt.meta", "vocab.bpe"
     ]
 
-    # Download files
+    # ファイルをダウンロードする
     os.makedirs(model_dir, exist_ok=True)
     for filename in filenames:
         urls = [f"{base_url}/{model_size}/{filename}" for base_url in base_urls]
         file_path = os.path.join(model_dir, filename)
         download_file(urls[0], file_path, *urls[1:])
 
-    # Load settings and params
+    # 設定とパラメーターを読み込む
     tf_ckpt_path = tf.train.latest_checkpoint(model_dir)
     settings = json.load(open(os.path.join(model_dir, "hparams.json"), "r", encoding="utf-8"))
     params = load_gpt2_params_from_tf_ckpt(tf_ckpt_path, settings)
@@ -296,7 +296,7 @@ def download_file(url, destination, backup_url=None, second_backup_url=None):
                     print(f"File already exists and is up-to-date: {destination}")
                     return
 
-                # Replace the checkpoint file only after the download finishes.
+                # ダウンロードが完了してからチェックポイントファイルを置き換える。
                 with TemporaryDirectory(dir=os.path.dirname(os.path.abspath(destination))) as tmp_dir:
                     tmp_path = os.path.join(tmp_dir, "download")
                     desc = os.path.basename(destination)
@@ -320,28 +320,28 @@ def download_file(url, destination, backup_url=None, second_backup_url=None):
 def load_gpt2_params_from_tf_ckpt(ckpt_path, settings):
     import tensorflow as tf
 
-    # Initialize parameters dictionary with empty blocks for each layer
+    # 各層の空のブロックを持つパラメーター辞書を初期化する
     params = {"blocks": [{} for _ in range(settings["n_layer"])]}
 
-    # Iterate over each variable in the checkpoint
+    # チェックポイント内の各変数を順に処理する
     for name, _ in tf.train.list_variables(ckpt_path):
-        # Load the variable and remove singleton dimensions
+        # 変数を読み込み、サイズが 1 の次元を削除する
         variable_array = np.squeeze(tf.train.load_variable(ckpt_path, name))
 
-        # Process the variable name to extract relevant parts
-        variable_name_parts = name.split("/")[1:]  # Skip the 'model/' prefix
+        # 変数名を処理して必要な部分を取り出す
+        variable_name_parts = name.split("/")[1:]  # 'model/' プレフィックスを除く
 
-        # Identify the target dictionary for the variable
+        # この変数の代入先となる辞書を特定する
         target_dict = params
         if variable_name_parts[0].startswith("h"):
             layer_number = int(variable_name_parts[0][1:])
             target_dict = params["blocks"][layer_number]
 
-        # Recursively access or create nested dictionaries
+        # ネストされた辞書に再帰的にアクセスするか、作成する
         for key in variable_name_parts[1:-1]:
             target_dict = target_dict.setdefault(key, {})
 
-        # Assign the variable array to the last key
+        # 最後のキーに変数の配列を代入する
         last_key = variable_name_parts[-1]
         target_dict[last_key] = variable_array
 

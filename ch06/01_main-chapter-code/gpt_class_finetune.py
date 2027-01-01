@@ -3,7 +3,7 @@
 #   - https://www.manning.com/books/build-a-large-language-model-from-scratch
 # Code: https://github.com/rasbt/LLMs-from-scratch
 
-# This is a summary file containing the main takeaways from chapter 6.
+# このファイルは、第 6 章の要点をまとめたサマリーファイルです。
 
 import requests
 import zipfile
@@ -15,8 +15,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import tiktoken
 import torch
-# Import Dynamo before TensorFlow is loaded by gpt_download to avoid a native
-# Triton/TensorFlow initialization crash with recent PyTorch nightly builds.
+# 近年の PyTorch nightly ビルドでネイティブの Triton/TensorFlow 初期化クラッシュを
+# 避けるため、gpt_download が TensorFlow を読み込む前に Dynamo をインポートする。
 import torch._dynamo  # noqa: F401
 from torch.utils.data import Dataset, DataLoader
 
@@ -28,7 +28,7 @@ def download_and_unzip_spam_data(url, zip_path, extracted_path, data_file_path):
         print(f"{data_file_path} already exists. Skipping download and extraction.")
         return
 
-    # Downloading the file
+    # ファイルをダウンロードする
     response = requests.get(url, stream=True, timeout=60)
     response.raise_for_status()
     with open(zip_path, "wb") as out_file:
@@ -36,38 +36,38 @@ def download_and_unzip_spam_data(url, zip_path, extracted_path, data_file_path):
             if chunk:
                 out_file.write(chunk)
 
-    # Unzipping the file
+    # ファイルを展開する
     with zipfile.ZipFile(zip_path, "r") as zip_ref:
         zip_ref.extractall(extracted_path)
 
-    # Add .tsv file extension
+    # .tsv というファイル拡張子にする
     original_file_path = Path(extracted_path) / "SMSSpamCollection"
     os.rename(original_file_path, data_file_path)
     print(f"File downloaded and saved as {data_file_path}")
 
 
 def create_balanced_dataset(df):
-    # Count the instances of "spam"
+    # "spam" のインスタンス数を数える
     num_spam = df[df["Label"] == "spam"].shape[0]
 
-    # Randomly sample "ham" instances to match the number of "spam" instances
+    # "spam" のインスタンス数に合わせて "ham" のインスタンスをランダムにサンプリングする
     ham_subset = df[df["Label"] == "ham"].sample(num_spam, random_state=123)
 
-    # Combine ham "subset" with "spam"
+    # "ham" のサブセットを "spam" と結合する
     balanced_df = pd.concat([ham_subset, df[df["Label"] == "spam"]])
 
     return balanced_df
 
 
 def random_split(df, train_frac, validation_frac):
-    # Shuffle the entire DataFrame
+    # DataFrame 全体をシャッフルする
     df = df.sample(frac=1, random_state=123).reset_index(drop=True)
 
-    # Calculate split indices
+    # 分割位置のインデックスを計算する
     train_end = int(len(df) * train_frac)
     validation_end = train_end + int(len(df) * validation_frac)
 
-    # Split the DataFrame
+    # DataFrame を分割する
     train_df = df[:train_end]
     validation_df = df[train_end:validation_end]
     test_df = df[validation_end:]
@@ -79,7 +79,7 @@ class SpamDataset(Dataset):
     def __init__(self, csv_file, tokenizer, max_length=None, pad_token_id=50256):
         self.data = pd.read_csv(csv_file)
 
-        # Pre-tokenize texts
+        # テキストを事前にトークン化する
         self.encoded_texts = [
             tokenizer.encode(text) for text in self.data["Text"]
         ]
@@ -88,13 +88,13 @@ class SpamDataset(Dataset):
             self.max_length = self._longest_encoded_length()
         else:
             self.max_length = max_length
-            # Truncate sequences if they are longer than max_length
+            # 系列が max_length より長い場合は切り詰める
             self.encoded_texts = [
                 encoded_text[:self.max_length]
                 for encoded_text in self.encoded_texts
             ]
 
-        # Pad sequences to the longest sequence
+        # 系列を最長の系列の長さにパディングする
         self.encoded_texts = [
             encoded_text + [pad_token_id] * (self.max_length - len(encoded_text))
             for encoded_text in self.encoded_texts
@@ -118,8 +118,8 @@ class SpamDataset(Dataset):
             if encoded_length > max_length:
                 max_length = encoded_length
         return max_length
-        # Note: A more pythonic version to implement this method
-        # is the following, which is also used in the next chapter:
+        # 補足: このメソッドをより Python らしく実装する方法は以下で、
+        # 次の章でも使われています:
         # return max(len(encoded_text) for encoded_text in self.encoded_texts)
 
 
@@ -136,7 +136,7 @@ def calc_accuracy_loader(data_loader, model, device, num_batches=None):
             input_batch, target_batch = input_batch.to(device), target_batch.to(device)
 
             with torch.no_grad():
-                logits = model(input_batch)[:, -1, :]  # Logits of last output token
+                logits = model(input_batch)[:, -1, :]  # 最後の出力トークンのロジット
             predicted_labels = torch.argmax(logits, dim=-1)
 
             num_examples += predicted_labels.shape[0]
@@ -148,7 +148,7 @@ def calc_accuracy_loader(data_loader, model, device, num_batches=None):
 
 def calc_loss_batch(input_batch, target_batch, model, device):
     input_batch, target_batch = input_batch.to(device), target_batch.to(device)
-    logits = model(input_batch)[:, -1, :]  # Logits of last output token
+    logits = model(input_batch)[:, -1, :]  # 最後の出力トークンのロジット
     loss = torch.nn.functional.cross_entropy(logits, target_batch)
     return loss
 
@@ -181,23 +181,23 @@ def evaluate_model(model, train_loader, val_loader, device, eval_iter):
 
 def train_classifier_simple(model, train_loader, val_loader, optimizer, device, num_epochs,
                             eval_freq, eval_iter):
-    # Initialize lists to track losses and tokens seen
+    # 損失と処理済みトークン数を記録するリストを初期化する
     train_losses, val_losses, train_accs, val_accs = [], [], [], []
     examples_seen, global_step = 0, -1
 
-    # Main training loop
+    # メインの学習ループ
     for epoch in range(num_epochs):
-        model.train()  # Set model to training mode
+        model.train()  # モデルを学習モードに設定する
 
         for input_batch, target_batch in train_loader:
-            optimizer.zero_grad()  # Reset loss gradients from previous batch iteration
+            optimizer.zero_grad()  # 前のバッチの反復で計算した損失の勾配をリセットする
             loss = calc_loss_batch(input_batch, target_batch, model, device)
-            loss.backward()  # Calculate loss gradients
-            optimizer.step()  # Update model weights using loss gradients
-            examples_seen += input_batch.shape[0]  # New: track examples instead of tokens
+            loss.backward()  # 損失の勾配を計算する
+            optimizer.step()  # 損失の勾配を使ってモデルの重みを更新する
+            examples_seen += input_batch.shape[0]  # 新規: トークン数ではなくサンプル数を記録する
             global_step += 1
 
-            # Optional evaluation step
+            # 任意の評価ステップ
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader, device, eval_iter)
@@ -206,7 +206,7 @@ def train_classifier_simple(model, train_loader, val_loader, optimizer, device, 
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
 
-        # Calculate accuracy after each epoch
+        # 各エポックの後に精度を計算する
         train_accuracy = calc_accuracy_loader(train_loader, model, device, num_batches=eval_iter)
         val_accuracy = calc_accuracy_loader(val_loader, model, device, num_batches=eval_iter)
         print(f"Training accuracy: {train_accuracy*100:.2f}% | ", end="")
@@ -220,19 +220,19 @@ def train_classifier_simple(model, train_loader, val_loader, optimizer, device, 
 def plot_values(epochs_seen, examples_seen, train_values, val_values, label="loss"):
     fig, ax1 = plt.subplots(figsize=(5, 3))
 
-    # Plot training and validation loss against epochs
+    # エポックに対する学習損失と検証損失をプロットする
     ax1.plot(epochs_seen, train_values, label=f"Training {label}")
     ax1.plot(epochs_seen, val_values, linestyle="-.", label=f"Validation {label}")
     ax1.set_xlabel("Epochs")
     ax1.set_ylabel(label.capitalize())
     ax1.legend()
 
-    # Create a second x-axis for tokens seen
-    ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-    ax2.plot(examples_seen, train_values, alpha=0)  # Invisible plot for aligning ticks
+    # 処理済みトークン数用の第 2 の x 軸を作成する
+    ax2 = ax1.twiny()  # 同じ y 軸を共有する第 2 の x 軸を作成する
+    ax2.plot(examples_seen, train_values, alpha=0)  # 目盛りを揃えるための不可視のプロット
     ax2.set_xlabel("Examples seen")
 
-    fig.tight_layout()  # Adjust layout to make room
+    fig.tight_layout()  # 余白を確保するためレイアウトを調整する
     plt.savefig(f"{label}-plot.pdf")
     # plt.show()
 
@@ -254,7 +254,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     ########################################
-    # Download and prepare dataset
+    # データセットをダウンロードして準備する
     ########################################
 
     url = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
@@ -279,7 +279,7 @@ if __name__ == "__main__":
     test_df.to_csv("test.csv", index=None)
 
     ########################################
-    # Create data loaders
+    # データローダーを作成する
     ########################################
     tokenizer = tiktoken.get_encoding("gpt2")
 
@@ -329,10 +329,10 @@ if __name__ == "__main__":
     )
 
     ########################################
-    # Load pretrained model
+    # 事前学習済みモデルを読み込む
     ########################################
 
-    # Small GPT model for testing purposes
+    # テスト用の小型 GPT モデル
     if args.test_mode:
         BASE_CONFIG = {
             "vocab_size": 50257,
@@ -347,16 +347,16 @@ if __name__ == "__main__":
         model.eval()
         device = "cpu"
 
-    # Code as it is used in the main chapter
+    # メイン章で使用するコード
     else:
         CHOOSE_MODEL = "gpt2-small (124M)"
         INPUT_PROMPT = "Every effort moves"
 
         BASE_CONFIG = {
-            "vocab_size": 50257,     # Vocabulary size
-            "context_length": 1024,  # Context length
-            "drop_rate": 0.0,        # Dropout rate
-            "qkv_bias": True         # Query-key-value bias
+            "vocab_size": 50257,     # 語彙サイズ
+            "context_length": 1024,  # コンテキスト長
+            "drop_rate": 0.0,        # ドロップアウト率
+            "qkv_bias": True         # クエリ・キー・バリューのバイアス
         }
 
         model_configs = {
@@ -384,7 +384,7 @@ if __name__ == "__main__":
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     ########################################
-    # Modify and pretrained model
+    # 事前学習済みモデルを変更する
     ########################################
 
     for param in model.parameters():
@@ -403,7 +403,7 @@ if __name__ == "__main__":
         param.requires_grad = True
 
     ########################################
-    # Finetune modified model
+    # 変更したモデルをファインチューニングする
     ########################################
 
     start_time = time.time()
@@ -422,15 +422,15 @@ if __name__ == "__main__":
     print(f"Training completed in {execution_time_minutes:.2f} minutes.")
 
     ########################################
-    # Plot results
+    # 結果をプロットする
     ########################################
 
-    # loss plot
+    # 損失のプロット
     epochs_tensor = torch.linspace(0, num_epochs, len(train_losses))
     examples_seen_tensor = torch.linspace(0, examples_seen, len(train_losses))
     plot_values(epochs_tensor, examples_seen_tensor, train_losses, val_losses)
 
-    # accuracy plot
+    # 精度のプロット
     epochs_tensor = torch.linspace(0, num_epochs, len(train_accs))
     examples_seen_tensor = torch.linspace(0, examples_seen, len(train_accs))
     plot_values(epochs_tensor, examples_seen_tensor, train_accs, val_accs, label="accuracy")

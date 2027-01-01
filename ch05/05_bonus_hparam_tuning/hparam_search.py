@@ -9,13 +9,13 @@ import os
 import tiktoken
 import torch
 
-# For llms_from_scratch installation instructions, see:
+# llms_from_scratch のインストール手順は次を参照:
 # https://github.com/rasbt/LLMs-from-scratch/tree/main/pkg
 from llms_from_scratch.ch02 import create_dataloader_v1
 from llms_from_scratch.ch04 import GPTModel
 
 
-# Define a grid of hyperparameters to search over
+# 探索するハイパーパラメータのグリッドを定義する
 HPARAM_GRID = {
     "batch_size": [2, 4, 8, 16],
     "drop_rate": [0.0, 0.1, 0.2],
@@ -70,10 +70,10 @@ def train_model(model, train_loader, val_loader, optimizer, device,
 
     max_lr = optimizer.param_groups[0]["lr"]
 
-    # Calculate total number of iterations
+    # 反復回数の合計を計算する
     total_training_iters = len(train_loader) * n_epochs
 
-    # Calculate the learning rate increment at each step during warmup
+    # ウォームアップ中の各ステップにおける学習率の増分を計算する
     lr_increment = (optimizer.param_groups[0]["lr"] - initial_lr) / warmup_iters
 
     for epoch in range(n_epochs):
@@ -81,25 +81,25 @@ def train_model(model, train_loader, val_loader, optimizer, device,
         for input_batch, target_batch in train_loader:
             optimizer.zero_grad()
 
-            # Increment the global step at the beginning of the iteration
+            # 反復の開始時にグローバルステップをインクリメントする
             global_step += 1
 
-            # Warmup: adjust learning rate linearly
+            # ウォームアップ: 学習率を線形に調整する
             if global_step <= warmup_iters:
                 lr = initial_lr + global_step * lr_increment
-            # Cosine annealing phase
+            # コサインアニーリングのフェーズ
             else:
                 progress = (global_step - warmup_iters) / (total_training_iters - warmup_iters)
                 lr = min_lr + (max_lr - min_lr) * 0.5 * (1 + math.cos(math.pi * progress))
 
-            # Apply the calculated learning rate
+            # 計算した学習率を適用する
             for param_group in optimizer.param_groups:
                 param_group["lr"] = lr
 
             loss = calc_loss_batch(input_batch, target_batch, model, device)
             loss.backward()
 
-            # Apply gradient clipping
+            # 勾配クリッピングを適用する
             if global_step >= warmup_iters:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
 
@@ -112,12 +112,12 @@ def train_model(model, train_loader, val_loader, optimizer, device,
 
 if __name__ == "__main__":
 
-    # Generate all combinations of hyperparameters
+    # ハイパーパラメータのすべての組み合わせを生成する
     hyperparameter_combinations = list(itertools.product(*HPARAM_GRID.values()))
     total_combinations = len(hyperparameter_combinations)
     print(f"Total hyperparameter configurations: {total_combinations}")
 
-    # Placeholder for the best loss and best hyperparameters
+    # 最良の損失と最良のハイパーパラメータを保持する変数
     best_val_loss = float("inf")
     best_train_loss = float("inf")
     best_hparams = {}
@@ -143,17 +143,17 @@ if __name__ == "__main__":
             current_config += 1
             print(f"Evaluating configuration {current_config} of {total_combinations}")
 
-            # Unpack the current combination of hyperparameters
+            # 現在のハイパーパラメータの組み合わせを展開する
             HPARAM_CONFIG = dict(zip(HPARAM_GRID.keys(), combination))
 
             GPT_CONFIG_124M = {
-                "vocab_size": 50257,    # Vocabulary size
-                "context_length": 256,  # Context length -- shortened from original 1024 tokens
-                "emb_dim": 768,         # Embedding dimension
-                "n_heads": 12,          # Number of attention heads
-                "n_layers": 12,         # Number of layers
+                "vocab_size": 50257,    # 語彙サイズ
+                "context_length": 256,  # コンテキスト長 -- 元の 1024 トークンから短縮
+                "emb_dim": 768,         # 埋め込みの次元
+                "n_heads": 12,          # アテンションヘッドの数
+                "n_layers": 12,         # 層の数
                 "drop_rate": HPARAM_CONFIG["drop_rate"],
-                "qkv_bias": False,     # Query-Key-Value bias
+                "qkv_bias": False,     # クエリ・キー・バリューのバイアス
             }
 
             torch.manual_seed(123)
@@ -198,7 +198,7 @@ if __name__ == "__main__":
                 min_lr=HPARAM_CONFIG["min_lr"]
             )
 
-            # Log the best hyperparameters based on validation loss
+            # 検証損失に基づいて最良のハイパーパラメータを記録する
             if val_loss < best_val_loss:
                 best_val_loss = val_loss
                 best_train_loss = train_loss

@@ -1,15 +1,15 @@
-# Cross-Layer KV Sharing
+# 層間 KV 共有
 
-This bonus material illustrates the memory savings when using cross-layer KV sharing together with a KV cache.
+この追加教材では、KV キャッシュと組み合わせて層間 KV 共有（cross-layer KV sharing）を使ったときのメモリ節約効果を解説します。
 
 &nbsp;
-## Introduction
+## はじめに
 
-In [../04_gqa](../04_gqa), we discussed Grouped-Query Attention (GQA), where several query heads share the same key and value heads. Cross-layer KV sharing applies a related idea across transformer layers.
+[../04_gqa](../04_gqa) では、複数のクエリヘッドが同じキーとバリューのヘッドを共有するグループ化クエリ・アテンション（Grouped-Query Attention、GQA）を解説しました。層間 KV 共有は、関連するアイデアをトランスフォーマーの層をまたいで適用するものです。
 
-Instead of computing a fresh key and value projection in every layer, later layers reuse K/V tensors from an earlier layer. They still compute their own queries, so each layer can form its own attention pattern. The main memory saving comes from storing fewer K/V tensors in the cache.
+すべての層で新しくキーとバリューの射影を計算する代わりに、後半の層は初期の層から K/V テンソルを再利用します。各層は依然として独自のクエリを計算するため、層ごとに独自のアテンションパターンを形成できます。主なメモリ節約効果は、キャッシュに保存する K/V テンソルの数を減らすことから得られます。
 
-This idea is also called cross-layer attention. It is described in Brandon *et al.*, [Reducing Transformer Key-Value Cache Size with Cross-Layer Attention](https://arxiv.org/abs/2405.12981). Gemma 4 E2B and E4B use a related shared KV-cache scheme, which makes this a useful addition to the GQA, MLA, and SWA examples in this chapter.
+このアイデアはクロスレイヤーアテンション（cross-layer attention）とも呼ばれます。Brandon *et al.* の [Reducing Transformer Key-Value Cache Size with Cross-Layer Attention](https://arxiv.org/abs/2405.12981) で説明されています。Gemma 4 E2B と E4B は関連する共有 KV キャッシュの方式を使っており、そのためこの章の GQA、MLA、SWA の例に加えるのに有用な内容です。
 
 &nbsp;
 
@@ -17,31 +17,31 @@ This idea is also called cross-layer attention. It is described in Brandon *et a
 
 &nbsp;
 
-In [Gemma 4](../../ch05/17_gemma4), KV sharing is combined with GQA or MQA and sliding window attention. For the simplified GPT example in this folder, we only implement the cross-layer KV-sharing part, so the code stays focused on the main mechanism.
+[Gemma 4](../../ch05/17_gemma4) では、KV 共有は GQA または MQA とスライディングウィンドウアテンションを組み合わせています。このフォルダーの簡略化した GPT の例では層間 KV 共有の部分だけを実装しているため、コードは主要な仕組みに集中したままです。
 
-The simplified rule used here is:
+ここで使う単純化したルールは次のとおりです:
 
-1. Early layers compute and cache their own K/V tensors.
-2. Later layers reuse the most recent K/V tensors from an earlier producing layer.
-3. All layers still compute their own query projections.
+1. 初期の層は独自の K/V テンソルを計算してキャッシュします。
+2. 後半の層は、より初期にある K/V を生成する層から直近の K/V テンソルを再利用します。
+3. すべての層は依然として独自のクエリ射影を計算します。
 
-This reduces the number of K/V caches that grow with context length. The tradeoff is reduced model capacity because some layers no longer get their own K/V projections.
+これにより、コンテキスト長に伴って増加する K/V キャッシュの数が減ります。トレードオフとして、一部の層が独自の K/V 射影を得られなくなるため、モデルの容量が減ります。
 
 &nbsp;
-## KV-Sharing Memory Savings
+## KV 共有によるメモリ節約
 
-The usual KV-cache memory is computed as follows:
+通常の KV キャッシュのメモリは次のように計算されます:
 
 bytes = batch_size x seqlen x head_dim x n_kv_heads x n_layers x 2 (K,V) x bytes_per_elem
 
-With cross-layer KV sharing, we replace `n_layers` with the number of K/V-producing layers:
+層間 KV 共有では、`n_layers` を K/V を生成する層の数に置き換えます:
 
 bytes = batch_size x seqlen x head_dim x n_kv_heads x n_kv_producing_layers x 2 (K,V) x bytes_per_elem
 
-You can use the [memory_estimator_kv_sharing.py](memory_estimator_kv_sharing.py) script in this folder to apply this to different model configs:
+このフォルダーの [memory_estimator_kv_sharing.py](memory_estimator_kv_sharing.py) スクリプトを使えば、これをさまざまなモデル構成に当てはめられます:
 
 ```bash
-# Gemma 4 E2B-like setup
+# Gemma 4 E2B 相当の設定
 uv run memory_estimator_kv_sharing.py \
   --context_length 131072 \
   --emb_dim 2048 \
@@ -52,7 +52,7 @@ uv run memory_estimator_kv_sharing.py \
   --batch_size 1 \
   --dtype bf16
 
-# Gemma 4 E4B-like setup
+# Gemma 4 E4B 相当の設定
 # uv run memory_estimator_kv_sharing.py \
 #   --context_length 131072 \
 #   --emb_dim 2560 \
@@ -84,11 +84,11 @@ Ratio (MHA / GQA+sharing) : 18.67x
 Savings vs MHA            : 94.64%
 ```
 
-Here, `n_kv_groups` is the number of KV heads. The E2B-like setup uses one KV head, and the E4B-like setup uses two, matching the plot presets below.
+ここで、`n_kv_groups` は KV ヘッドの数です。E2B 風の設定では KV ヘッドを 1 つ使い、E4B 風の設定では 2 つ使っており、下のプロットのプリセットと一致しています。
 
-This is a Gemma 4 E2B-like setup. The 35 layers include 15 K/V-producing layers, and the remaining layers reuse earlier K/V tensors. For the E4B-like setup, the corresponding numbers are 42 total layers and 24 K/V-producing layers.
+これは Gemma 4 E2B 風の設定です。35 層のうち 15 層が K/V を生成する層で、残りの層は以前の K/V テンソルを再利用します。E4B 風の設定では、対応する数は全 42 層、K/V を生成する層 24 層です。
 
-The savings are shown below for the E2B-like and E4B-like setups. For simplicity, these plots do not include additional savings from sliding window attention.
+節約効果を E2B 風と E4B 風の設定について下に示します。簡単のため、これらのプロットにはスライディングウィンドウアテンションによる追加の節約も含まれていません。
 
 &nbsp;
 
@@ -100,7 +100,7 @@ The savings are shown below for the E2B-like and E4B-like setups. For simplicity
 
 &nbsp;
 
-You can reproduce similar plots via:
+類似のプロットは次のコマンドで再現できます:
 
 ```bash
 uv run plot_memory_estimates_kv_sharing.py --preset gemma4_e2b
@@ -108,15 +108,15 @@ uv run plot_memory_estimates_kv_sharing.py --preset gemma4_e4b
 ```
 
 &nbsp;
-## KV-Sharing Code Examples
+## KV 共有のコード例
 
-The [gpt_with_kv_mha.py](gpt_with_kv_mha.py) and [gpt_with_kv_sharing.py](gpt_with_kv_sharing.py) scripts in this folder provide hands-on examples for comparing regular MHA with a cross-layer KV-sharing variant.
+このフォルダーの [gpt_with_kv_mha.py](gpt_with_kv_mha.py) と [gpt_with_kv_sharing.py](gpt_with_kv_sharing.py) スクリプトには、通常の MHA と層間 KV 共有のバリアントを比較するための実践的な例が含まれています。
 
-The easiest way to see the implementation details is to inspect a file diff between [gpt_with_kv_mha.py](gpt_with_kv_mha.py) and [gpt_with_kv_sharing.py](gpt_with_kv_sharing.py). The comments are intentionally kept similar so that the diff highlights the KV-sharing changes.
+実装の詳細を確認する最も簡単な方法は、[gpt_with_kv_mha.py](gpt_with_kv_mha.py) と [gpt_with_kv_sharing.py](gpt_with_kv_sharing.py) のファイル差分を調べることです。差分で KV 共有の変更点が際立つよう、コメントは意図的に似た内容に保っています。
 
-Note that the model is not trained and thus generates nonsensical text. However, you can use it as a drop-in replacement for the standard GPT model in chapters 5-7 and train it.
+このモデルは学習されていないため、意味のないテキストを生成することに注意してください。ただし、第5章から第7章の標準的な GPT モデルの代わりにそのまま差し替えて学習させることもできます。
 
-Also, this implementation uses the KV cache explained in [another bonus section](../03_kv-cache), so the memory savings are more pronounced.
+また、この実装では[別の追加教材](../03_kv-cache)で解説した KV キャッシュを使っているため、メモリ節約の効果がより顕著になります。
 
 ```bash
 uv run gpt_with_kv_mha.py \
@@ -135,4 +135,4 @@ uv run gpt_with_kv_sharing.py \
 --n_kv_producing_layers 6
 ```
 
-In this small GPT setup, the whole model still contains the same feed-forward layers and output head. The main memory difference is in how many attention layers store K/V tensors in the cache.
+この小さな GPT の構成では、モデル全体には同じフィードフォワード層と出力ヘッドが依然として含まれています。主なメモリの違いは、キャッシュに K/V テンソルを保存するアテンション層の数にあります。
